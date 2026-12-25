@@ -153,13 +153,14 @@ An artifact's searchable body is a `Document` with `document_type = ARTIFACT`; `
 
 Connections are in [`connections.md`](connections.md); selection and onboarding in [`local-models/selection.md`](local-models/selection.md).
 
-### `license_state`, `egress_destinations` and `web_search_settings`
+### `license_state`, `egress_destinations`, `web_search_settings` and `instructions_settings`
 
 | Table | Columns | Notes |
 |---|---|---|
 | `license_state` | `id`, `certificate`, `imported_at`, `clock_watermark` | a singleton; plan and expiry are re-derived from the certificate on every read, and `clock_watermark` is the highest instant ever seen |
 | `egress_destinations` | `destination`, `enabled`, `last_call_at` | one row per host; `enabled` defaults to false |
 | `web_search_settings` | `id`, `searxng_url` | From `0034`. A singleton (`CHECK id = 1`): the SearXNG server Add from the web searches with, or `NULL`, like no row, for SurfSense's own ([`web-sources.md`](web-sources.md#routes)) |
+| `instructions_settings` | `id`, `basic`, `agentic` | From `0037`. A singleton (`CHECK id = 1`) with empty text by default; each field accepts at most 10,000 characters. Basic text appends to each new chat system prompt; Agentic text appends to opencode's system prompt. |
 
 A destination is `host:<hostname>`: `host:huggingface.co` for model search and downloads, and one per remote host, shared by every connection to it; a loopback endpoint needs none. Revision `0027` removes rows under the earlier names `model_download`, `model_search` and `image_model_pull`, carrying a grant to `host:huggingface.co` only where search and a download were both allowed and the host had no answer of its own. See [`license/app.md`](license/app.md) and [`egress.md`](egress.md).
 
@@ -348,6 +349,11 @@ erDiagram
     int id PK
     datetime completed_at
   }
+  instructions_settings {
+    int id PK
+    text basic
+    text agentic
+  }
   license_state {
     int id PK
     text certificate
@@ -414,6 +420,7 @@ erDiagram
 | `0030` | `0030_speech_to_text_slot.py` | `selected_models` rebuilt so `speech_to_text` is a type and `audiocpp` may hold it beside `audio_gen`, carrying every column, `0019`'s `settings` included, which `0018`'s rebuild predates; downgrading drops a `speech_to_text` selection |
 | `0033` | `0033_job_settings.py` | `job_settings`, one row per job: the firm's settings and the checker model; downgrading drops it |
 | `0035` | `0035_elevenlabs_connection.py` | `provider_connections.auth_kind` accepts `elevenlabs`; the table rebuilt, as `0031` did; downgrading deletes those connections |
+| `0037` | `0037_instructions_settings.py` | `instructions_settings`, the empty singleton for Basic and Agentic prompt instructions |
 
 - Before the API applies a pending revision to an existing database, `upgrade_to_head` writes a `VACUUM INTO` copy to `<data>/backups/<from>-<to>.db` (via `.partial`, renamed once complete) and keeps the newest two ([`migration_snapshot.py`](../../surfsense_local/backend/shared/migration_snapshot.py)). A new database or one at head writes none. If the copy fails, nothing migrates and the API start fails with the reason. To restore: quit SurfSense, replace `surfsense.db` with the snapshot, and start the app.
 - Migrations run on every API start and are idempotent. Autogenerate is off: it renders a rename as a drop plus an add, which deletes a column's data silently, and `env.py` carries no `target_metadata`, so it cannot be used by accident.

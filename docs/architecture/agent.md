@@ -87,6 +87,8 @@ Written in opencode 2.x's own keys ([`opencode_config.py`](../../surfsense_local
 | Todos | `experimental.todo` on, since 2.x offers `todowrite` only with it; the thread shows its steps as "Updated its plan" |
 | Off | `share`, `snapshots`, `update` |
 
+Settings › Instructions appends the saved Agentic text to this system prompt when SurfSense writes `opencode.json`; empty text leaves the upstream prompt unchanged. Saving rewrites the file and opencode hot-reloads it without restarting its process, so the change applies to later turns, not a turn already streaming. This setting covers opencode only, not Claude Code.
+
 The API makes a new launch key at every start ([`launch_key.py`](../../surfsense_local/backend/modules/agent/launch_key.py)), so a configuration from an earlier run never opens the model endpoint or the tools. opencode's tool-output folder, where it keeps a long tool result whole for the agent to page through, sits in its data folder under the agent folder.
 
 ## The documents skill
