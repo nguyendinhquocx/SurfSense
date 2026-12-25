@@ -12,18 +12,26 @@ describe("the browser's locale, without Electron", () => {
     localStorage.clear()
   })
 
-  it("follows the browser's languages until a language is chosen", async () => {
-    browserLanguages(["sv-SE", "ja-JP"])
-    expect(await browserLocale.preference()).toBe("system")
-    expect(browserLocale.get()).toBe("ja")
+  it("defaults directly to Vietnamese on a fresh browser, ignoring browser languages", async () => {
+    localStorage.clear()
+    browserLanguages(["en-US"])
+    expect(await browserLocale.preference()).toBe("vi")
+    expect(browserLocale.get()).toBe("vi")
+    expect(localStorage.getItem(LOCALE_KEY)).toBeNull()
   })
 
-  it("keeps a chosen language on this browser, over its own languages", async () => {
+  it("keeps a saved locale over the browser's languages", async () => {
     browserLanguages(["ja-JP"])
-    await browserLocale.set("de")
-    expect(await browserLocale.preference()).toBe("de")
-    expect(browserLocale.get()).toBe("de")
-    expect(localStorage.getItem(LOCALE_KEY)).toBe("de")
+    localStorage.setItem(LOCALE_KEY, "en")
+    expect(await browserLocale.preference()).toBe("en")
+    expect(browserLocale.get()).toBe("en")
+  })
+
+  it("follows browser languages when the saved preference is system", async () => {
+    browserLanguages(["vi-VN"])
+    localStorage.setItem(LOCALE_KEY, "system")
+    expect(await browserLocale.preference()).toBe("system")
+    expect(browserLocale.get()).toBe("vi")
   })
 
   it("reads an unknown stored choice as system", async () => {
@@ -56,6 +64,7 @@ describe("the browser's locale, without Electron", () => {
 
   it("follows the browser's languages when they change", () => {
     browserLanguages(["en-US"])
+    localStorage.setItem(LOCALE_KEY, "system")
     const listener = vi.fn()
     const stop = browserLocale.onChange(listener)
     browserLanguages(["pt-PT"])

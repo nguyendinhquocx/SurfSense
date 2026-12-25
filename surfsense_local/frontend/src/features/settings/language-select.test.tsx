@@ -23,6 +23,7 @@ describe("LanguageSelect", () => {
   afterEach(() => {
     cleanup()
     window.surfsense = undefined
+    localStorage.clear()
   })
 
   it("offers every shipped language, after the system option", () => {
@@ -44,7 +45,9 @@ describe("LanguageSelect", () => {
     // A sample, so a new language needs no edit here: the point is that the
     // label comes from the language itself, so someone in the wrong one can
     // still find theirs.
-    expect(labels).toEqual(expect.arrayContaining(["日本語", "Deutsch"]))
+    expect(labels).toEqual(
+      expect.arrayContaining(["日本語", "Deutsch", "Tiếng Việt"])
+    )
   })
 
   it("shows the saved preference", async () => {
@@ -52,6 +55,14 @@ describe("LanguageSelect", () => {
     render(<LanguageSelect aria-label="Language" />)
     await waitFor(() =>
       expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("de")
+    )
+  })
+
+  it("defaults to Vietnamese on a fresh browser", async () => {
+    localStorage.clear()
+    render(<LanguageSelect aria-label="Ngôn ngữ" />)
+    await waitFor(() =>
+      expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("vi")
     )
   })
 

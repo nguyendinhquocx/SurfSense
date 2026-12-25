@@ -10,10 +10,12 @@ export const LOCALES = [
   "ko",
   "pt-BR",
   "ru",
+  "vi",
   "zh-CN",
 ] as const
 export type Locale = (typeof LOCALES)[number]
 export const BASE_LOCALE: Locale = "en"
+export const DEFAULT_LOCALE: Locale = "vi"
 
 // FormatJS's accented, longer English, to spot overflow and text outside a
 // message. Dev only: a production build never lists or accepts it.

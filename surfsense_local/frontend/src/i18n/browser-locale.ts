@@ -1,4 +1,5 @@
 import {
+  DEFAULT_LOCALE,
   isAppLocale,
   PSEUDO_LOCALE,
   type AppLocale,
@@ -18,9 +19,10 @@ function storedPreference(): LocalePreference {
   if (unsaved !== null) return unsaved
   try {
     const stored = localStorage.getItem(LOCALE_KEY)
-    return stored !== null && isAppLocale(stored) ? stored : "system"
+    if (stored === null) return DEFAULT_LOCALE
+    return isAppLocale(stored) ? stored : "system"
   } catch {
-    return "system"
+    return DEFAULT_LOCALE
   }
 }
 
@@ -28,7 +30,7 @@ function currentLocale(): AppLocale {
   const preference = storedPreference()
   return preference === PSEUDO_LOCALE
     ? PSEUDO_LOCALE
-    : resolveLocale(preference, navigator.languages)
+    : resolveLocale(preference, navigator.languages, DEFAULT_LOCALE)
 }
 
 const listeners = new Set<(locale: string) => void>()

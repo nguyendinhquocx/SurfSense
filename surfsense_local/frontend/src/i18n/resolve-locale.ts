@@ -1,19 +1,20 @@
-// Mirrors electron/src/main/i18n/resolve-locale.ts, which resolves the desktop's;
-// this resolves a browser's. Both run the same cases in their tests.
+// Resolves a browser's language without Electron. Browser callers can pass a
+// separate fallback without changing the desktop's English fallback.
 import { BASE_LOCALE, isLocale, type Locale } from "./locales"
 
 // "system" takes the first language the app ships, matched on its base
 // language, so ja-JP and de-AT resolve without listing every region.
 export function resolveLocale(
   preference: string,
-  systemLanguages: readonly string[]
+  systemLanguages: readonly string[],
+  fallbackLocale: Locale = BASE_LOCALE
 ): Locale {
   if (preference !== "system" && isLocale(preference)) return preference
   for (const tag of systemLanguages) {
     const locale = catalogFor(tag)
     if (locale) return locale
   }
-  return BASE_LOCALE
+  return fallbackLocale
 }
 
 // Script and region subtags that ask for Traditional Chinese, which has no catalog.

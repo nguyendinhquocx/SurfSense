@@ -10,8 +10,13 @@ Range.prototype.getBoundingClientRect ??= () => new DOMRect()
 
 // Replies in progress live at module level, one set per window; each test is a
 // fresh window, so none inherits another's runs.
-import { afterEach } from "vitest"
+import { afterEach, beforeEach } from "vitest"
 
+import { LOCALE_KEY } from "@/i18n/browser-locale"
 import { resetChatRuns } from "@/features/chat/runs/run-store"
 
+// Most product tests assume English. Set it before test modules import intl;
+// also restore it before each test for browser-locale reads.
+localStorage.setItem(LOCALE_KEY, "en")
+beforeEach(() => localStorage.setItem(LOCALE_KEY, "en"))
 afterEach(() => resetChatRuns())

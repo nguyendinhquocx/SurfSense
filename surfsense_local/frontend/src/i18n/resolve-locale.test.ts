@@ -17,6 +17,10 @@ describe("resolveLocale", () => {
     expect(resolveLocale("system", ["sv-SE", "nl-NL"])).toBe("en")
   })
 
+  it("uses the browser's configured default when no system language is supported", () => {
+    expect(resolveLocale("system", ["sv-SE"], "vi")).toBe("vi")
+  })
+
   it("any Portuguese system gets the Brazilian catalog", () => {
     expect(resolveLocale("system", ["pt-PT"])).toBe("pt-BR")
     expect(resolveLocale("system", ["pt-BR"])).toBe("pt-BR")

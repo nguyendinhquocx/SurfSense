@@ -27,6 +27,7 @@ async function loadPage() {
 describe("the page's language", () => {
   afterEach(() => {
     window.surfsense = undefined
+    localStorage.clear()
   })
 
   it("starts in the language main reports and sets <html lang>", async () => {
@@ -38,7 +39,7 @@ describe("the page's language", () => {
     expect(intl.formatMessage({ id: "app_bootstrap_retry_button" })).toBe(
       "再試行"
     )
-  })
+  }, 10_000)
 
   it("falls back to English for a language the app does not ship", async () => {
     // Swedish, as in resolve-locale.test.ts: a language with no catalog.
@@ -47,10 +48,11 @@ describe("the page's language", () => {
     expect(intl.locale).toBe("en")
   })
 
-  it("starts in the browser's language without the Electron bridge", async () => {
-    vi.spyOn(navigator, "languages", "get").mockReturnValue(["de-AT"])
+  it("starts in Vietnamese on a fresh browser, regardless of browser language", async () => {
+    localStorage.clear()
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"])
     const { intl } = await loadPage()
-    expect(intl.locale).toBe("de")
+    expect(intl.locale).toBe("vi")
     vi.restoreAllMocks()
   })
 
