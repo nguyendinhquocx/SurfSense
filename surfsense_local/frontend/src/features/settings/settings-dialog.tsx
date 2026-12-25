@@ -124,8 +124,8 @@ function GeneralSettings({
         </div>
         <AppearanceToggle />
       </div>
-      <div className="mt-8 flex items-center justify-between gap-8">
-        <div className="flex flex-col gap-1">
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+        <div className="flex min-w-0 flex-col gap-1">
           <h3 id="settings-general-language" className="text-sm font-medium">
             {intl.formatMessage({
               id: "settings_general_language_title",
@@ -140,10 +140,12 @@ function GeneralSettings({
             })}
           </p>
         </div>
-        <LanguageSelect
-          aria-labelledby="settings-general-language"
-          className="w-40"
-        />
+        <div className="w-full min-w-0 sm:w-40">
+          <LanguageSelect
+            aria-labelledby="settings-general-language"
+            className="w-full min-w-0"
+          />
+        </div>
       </div>
       <div className="mt-8 flex items-center justify-between gap-8">
         <div className="flex flex-col gap-1">
