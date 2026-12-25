@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdtempSync, rmSync, statSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -7,6 +7,7 @@ import { test, type TestContext } from "node:test"
 
 import { handOverToApp, setPassword } from "./password-store.ts"
 import { startAccess } from "./server.ts"
+import { verifyAgentToken } from "./token-store.ts"
 
 const GATEWAY = "172.18.0.1"
 // Sample passwords; nothing here guards anything real.
@@ -22,6 +23,10 @@ type Ask = {
   cookie?: string
   origin?: string
   body?: unknown
+  authorization?: string
+  forwardedMethod?: string
+  secret?: string
+  signal?: AbortSignal
 }
 
 async function serve(
@@ -31,6 +36,9 @@ async function serve(
     fromSetup?: boolean
     allowedHosts?: string
     signInOff?: boolean
+    agentTokenVerifier?: (dataDir: string, presented: string, nowMs: number) => Promise<boolean>
+    onTokenSlotQueued?: () => void
+    onTokenSlotAborted?: () => void
   } = {},
 ) {
   const dataDir = mkdtempSync(join(tmpdir(), "surfsense-access-"))
@@ -41,6 +49,9 @@ async function serve(
     allowedHosts: options.allowedHosts ?? "",
     signInOff: options.signInOff ?? false,
     gateway: () => GATEWAY,
+    agentTokenVerifier: options.agentTokenVerifier,
+    onTokenSlotQueued: options.onTokenSlotQueued,
+    onTokenSlotAborted: options.onTokenSlotAborted,
   })
   t.after(() => {
     server.close()
@@ -59,11 +70,15 @@ async function serve(
     if (request.uri) headers["X-Forwarded-Uri"] = request.uri
     if (request.cookie) headers.Cookie = request.cookie
     if (request.origin) headers.Origin = request.origin
+    if (request.authorization) headers.Authorization = request.authorization
+    if (request.forwardedMethod) headers["X-Forwarded-Method"] = request.forwardedMethod
+    if (request.secret) headers["X-SurfSense-Internal-Secret"] = request.secret
     if (request.body !== undefined) headers["Content-Type"] = "application/json"
     const response = await fetch(`http://127.0.0.1:${port}${request.path}`, {
       method: request.method ?? "GET",
       headers,
       body: request.body === undefined ? undefined : JSON.stringify(request.body),
+      signal: request.signal,
     })
     const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? ""
     return { status: response.status, cookie, response }
@@ -338,6 +353,299 @@ test("once the setup stops setting it, the password stays and becomes the app's"
   assert.deepEqual(
     (({ password, source }) => ({ password, source }))((await response.json()) as Record<string, unknown>),
     { password: true, source: "app" },
+  )
+})
+
+async function waitUntil(predicate: () => boolean, what: string): Promise<void> {
+  for (let i = 0; i < 250; i++) {
+    if (predicate()) return
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  assert.fail(`timed out waiting for ${what}`)
+}
+
+function internalSecret(dataDir: string): string {
+  return (JSON.parse(readFileSync(join(dataDir, "agent-tokens-internal.json"), "utf8")) as { secret: string }).secret
+}
+
+async function createToken(ask: Awaited<ReturnType<typeof serve>>["ask"], dataDir: string) {
+  const created = await ask({
+    method: "POST",
+    path: "/access/agent-tokens",
+    secret: internalSecret(dataDir),
+    body: { label: "test-agent" },
+  })
+  assert.equal(created.status, 201)
+  const payload = (await created.response.json()) as { token: string; id: string }
+  assert.match(payload.token, /^ssat_[0-9a-f]{16}\./)
+  return payload
+}
+
+test("an agent token passes only the document routes an agent needs", async (t) => {
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { token } = await createToken(ask, dataDir)
+  const bearer = { authorization: `Bearer ${token}` }
+
+  assert.equal(await verify("/api/workspaces/1/documents", { ...bearer, forwardedMethod: "GET" }), 200)
+  assert.equal(await verify("/api/workspaces/1/documents/upload", { ...bearer, forwardedMethod: "POST" }), 200)
+  assert.equal(await verify("/api/workspaces/1/folders", { ...bearer, forwardedMethod: "GET" }), 200)
+  assert.equal(await verify("/api/workspaces/1/documents/7", { ...bearer, forwardedMethod: "DELETE" }), 200)
+  // Everything else stays behind the sign-in session, token or not.
+  assert.equal(await verify("/api/settings/instructions", { ...bearer, forwardedMethod: "GET" }), 403)
+  assert.equal(await verify("/api/workspaces/1/documents", { ...bearer, forwardedMethod: "POST" }), 403)
+  assert.equal(await verify("/api/workspaces/1/documents/7", { ...bearer, forwardedMethod: "GET" }), 403)
+  assert.equal(await verify("/api/internal/events", { ...bearer, forwardedMethod: "GET" }), 403)
+})
+
+test("a wrong, revoked or expired agent token is refused, and a bad bearer beats a good cookie", async (t) => {
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { token, id } = await createToken(ask, dataDir)
+  const signIn = await ask({ method: "POST", path: "/access/sign-in", body: { password: PASSWORD } })
+  assert.equal(signIn.status, 204)
+
+  const wrong = `ssat_${id}.wrongsecretwrongsecretwrongsecre1`
+  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${wrong}`, forwardedMethod: "GET" }), 401)
+  // Bearer present decides: even a signed-in cookie does not rescue a bad token.
+  assert.equal(
+    await verify("/api/workspaces/1/documents", { cookie: signIn.cookie, authorization: `Bearer ${wrong}`, forwardedMethod: "GET" }),
+    401,
+  )
+  assert.equal(await verify("/api/workspaces/1/documents", { cookie: signIn.cookie }), 200)
+
+  const revoked = await ask({ method: "DELETE", path: `/access/agent-tokens/${id}`, secret: internalSecret(dataDir) })
+  assert.equal(revoked.status, 204)
+  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "GET" }), 401)
+})
+
+test("an expired agent token is refused", async (t) => {
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { token, id } = await createToken(ask, dataDir)
+  const storePath = join(dataDir, "agent-tokens.json")
+  const store = JSON.parse(readFileSync(storePath, "utf8")) as { tokens: Array<Record<string, unknown>> }
+  for (const record of store.tokens) if (record.id === id) record.expiresAt = "2000-01-01T00:00:00.000Z"
+  writeFileSync(storePath, JSON.stringify(store))
+  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "GET" }), 401)
+})
+
+test("a corrupt agent token store fails closed for tokens but never breaks password sign-in", async (t) => {
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { token } = await createToken(ask, dataDir)
+  writeFileSync(join(dataDir, "agent-tokens.json"), "not json")
+
+  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "GET" }), 503)
+  const signIn = await ask({ method: "POST", path: "/access/sign-in", body: { password: PASSWORD } })
+  assert.equal(signIn.status, 204)
+  assert.equal(await verify("/api/workspaces/1/documents", { cookie: signIn.cookie }), 200)
+})
+
+test("a token store lost after first use is 503; never created is simply empty", async (t) => {
+  const fresh = await serve(t, { password: PASSWORD })
+  assert.equal(
+    await fresh.verify("/api/workspaces/1/documents", {
+      authorization: "Bearer ssat_0000000000000000.whateverwhateverwtaevervalue1",
+      forwardedMethod: "GET",
+    }),
+    401,
+  )
+
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { token } = await createToken(ask, dataDir)
+  rmSync(join(dataDir, "agent-tokens.json"))
+  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "GET" }), 503)
+})
+
+test("token management needs the internal secret: neither a bearer token nor a session earns it", async (t) => {
+  const { ask, dataDir } = await serve(t, { password: PASSWORD })
+  const { token } = await createToken(ask, dataDir)
+
+  const noSecret = await ask({ method: "POST", path: "/access/agent-tokens", body: { label: "x" } })
+  assert.equal(noSecret.status, 401)
+  const withBearer = await ask({
+    method: "POST",
+    path: "/access/agent-tokens",
+    authorization: `Bearer ${token}`,
+    body: { label: "x" },
+  })
+  assert.equal(withBearer.status, 401)
+  const wrongSecret = await ask({ method: "POST", path: "/access/agent-tokens", secret: "0".repeat(64), body: { label: "x" } })
+  assert.equal(wrongSecret.status, 401)
+})
+
+test("malformed and encoded uris fail closed for agent tokens", async (t) => {
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { token } = await createToken(ask, dataDir)
+  const bearer = { authorization: `Bearer ${token}` }
+
+  assert.equal(await verify("/api/workspaces/%E0%A4%A/documents", { ...bearer, forwardedMethod: "GET" }), 403)
+  assert.equal(await verify("/api/workspaces/1/documents/%2e%2e/settings", { ...bearer, forwardedMethod: "GET" }), 403)
+  assert.equal(await verify("/API/WORKSPACES/1/DOCUMENTS", { ...bearer, forwardedMethod: "GET" }), 200)
+})
+
+test("token management does not exist on a public (sign-in-off) instance", async (t) => {
+  const { ask, dataDir } = await serve(t, { signInOff: true })
+  const created = await ask({
+    method: "POST",
+    path: "/access/agent-tokens",
+    secret: internalSecret(dataDir),
+    body: { label: "x" },
+  })
+  assert.equal(created.status, 404)
+  const listed = await ask({ path: "/access/agent-tokens", secret: internalSecret(dataDir) })
+  assert.equal(listed.status, 404)
+})
+
+test("a bearer spray never locks the password sign-in of the same client", async (t) => {
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { id } = await createToken(ask, dataDir)
+  const wrong = `ssat_${id}.wrongsecretwrongsecretwrongsecre1`
+  for (let i = 0; i < 5; i++) {
+    assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${wrong}`, forwardedMethod: "GET" }), 401)
+  }
+  // The password limiter is untouched by bearer failures.
+  const signIn = await ask({ method: "POST", path: "/access/sign-in", body: { password: PASSWORD } })
+  assert.equal(signIn.status, 204)
+})
+
+test("a concurrent burst of wrong bearer tokens is shed by the limiter, not by scrypting all of them", async (t) => {
+  let calls = 0
+  let active = 0
+  let peak = 0
+  let entered = 0
+  let releaseLatch!: () => void
+  const latch = new Promise<void>((resolve) => {
+    releaseLatch = resolve
+  })
+  const { ask, verify, dataDir } = await serve(t, {
+    password: PASSWORD,
+    agentTokenVerifier: async (dataDir2, presented, now) => {
+      calls++
+      entered++
+      active++
+      peak = Math.max(peak, active)
+      if (entered === 2) releaseLatch()
+      try {
+        await latch
+        return await verifyAgentToken(dataDir2, presented, now)
+      } finally {
+        active--
+      }
+    },
+  })
+  const { id } = await createToken(ask, dataDir)
+  const wrong = `ssat_${id}.wrongsecretwrongsecretwrongsecre1`
+  const results = await Promise.all(
+    Array.from({ length: 16 }, () =>
+      verify("/api/workspaces/1/documents", { authorization: `Bearer ${wrong}`, forwardedMethod: "GET" }),
+    ),
+  )
+  assert.deepEqual(results, Array(16).fill(401))
+  // The latch forces both slots busy at once, so peak must really reach the cap;
+  // failures then reach the guess limit (5) and the rest are shed at the slot
+  // re-check without ever calling the verifier (calls stays near the limit).
+  assert.ok(calls >= 5 && calls <= 7, `verifier calls ${calls} should stay near the guess limit`)
+  assert.equal(peak, 2)
+})
+
+test("a client disconnecting while queued never reaches the verifier and frees its queue capacity", async (t) => {
+  let calls = 0
+  let queued = 0
+  let aborted = 0
+  let releaseGate!: () => void
+  const gate = new Promise<void>((resolve) => {
+    releaseGate = resolve
+  })
+  let signalQueueFull!: () => void
+  const queueFull = new Promise<void>((resolve) => {
+    signalQueueFull = resolve
+  })
+  let signalRefilled!: () => void
+  const refilled = new Promise<void>((resolve) => {
+    signalRefilled = resolve
+  })
+  let signalAborted!: () => void
+  const abortedSignal = new Promise<void>((resolve) => {
+    signalAborted = resolve
+  })
+  const { ask, verify, dataDir } = await serve(t, {
+    password: PASSWORD,
+    agentTokenVerifier: async (dataDir2, presented, now) => {
+      calls++
+      await gate
+      return verifyAgentToken(dataDir2, presented, now)
+    },
+    onTokenSlotQueued: () => {
+      queued++
+      if (queued === 8) signalQueueFull()
+      if (queued === 9) signalRefilled()
+    },
+    onTokenSlotAborted: () => {
+      aborted++
+      signalAborted()
+    },
+  })
+  const { token } = await createToken(ask, dataDir)
+  const bearer = { authorization: `Bearer ${token}`, forwardedMethod: "GET" }
+  const first = verify("/api/workspaces/1/documents", bearer)
+  const second = verify("/api/workspaces/1/documents", bearer)
+  await waitUntil(() => calls === 2, "both verify slots busy")
+
+  const controller = new AbortController()
+  const third = verify("/api/workspaces/1/documents", { ...bearer, signal: controller.signal })
+  const thirdOutcome = third.then(
+    () => "resolved",
+    () => "rejected",
+  )
+  const fillers = Array.from({ length: 7 }, () => verify("/api/workspaces/1/documents", bearer))
+  await queueFull // third + 7 fillers are provably queued (8 of 8 places taken)
+
+  controller.abort()
+  await abortedSignal // server-side removal, not a sleep guess
+  assert.equal(aborted, 1)
+
+  const eleventh = verify("/api/workspaces/1/documents", bearer)
+  await refilled // accepted into the freed place instead of being shed as overload
+
+  releaseGate()
+  assert.deepEqual(await Promise.all([first, second, ...fillers, eleventh]), Array(10).fill(200))
+  assert.equal(await thirdOutcome, "rejected")
+  assert.equal(calls, 10) // the aborted waiter never reached the verifier
+})
+
+test("the client is the last forwarded hop, not a client-supplied first one", async (t) => {
+  const { verify } = await serve(t, { password: PASSWORD, allowedHosts: "example.com" })
+  // Local host, spoofed first entry, gateway last: treated as a host request
+  // (401 sign-in), not refused as a foreign host (403).
+  assert.equal(await verify("/api/documents", { host: "localhost:4929", client: "9.9.9.9, 172.18.0.1" }), 401)
+})
+
+test("a burst of concurrent valid bearer tokens all pass", async (t) => {
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { token } = await createToken(ask, dataDir)
+  const results = await Promise.all(
+    Array.from({ length: 6 }, () =>
+      verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "GET" }),
+    ),
+  )
+  assert.deepEqual(results, [200, 200, 200, 200, 200, 200])
+})
+
+test("a token with a corrupt expiry timestamp fails closed with 503", async (t) => {
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { token, id } = await createToken(ask, dataDir)
+  const storePath = join(dataDir, "agent-tokens.json")
+  const store = JSON.parse(readFileSync(storePath, "utf8")) as { tokens: Array<Record<string, unknown>> }
+  for (const record of store.tokens) if (record.id === id) record.expiresAt = "not-a-date"
+  writeFileSync(storePath, JSON.stringify(store))
+  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "GET" }), 503)
+})
+
+test("a missing or malformed forwarded method fails closed for agent tokens", async (t) => {
+  const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
+  const { token } = await createToken(ask, dataDir)
+  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}` }), 403)
+  assert.equal(
+    await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "get stuff" }),
+    403,
   )
 })
 

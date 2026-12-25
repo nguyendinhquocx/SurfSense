@@ -13,7 +13,7 @@ const INTERNAL = /^\/api\/internal(\/|$)/
 
 // Caddy routes /api/* on the decoded path, case-blind, with slashes merged and
 // dot segments resolved; a raw /%61pi/… must not read as public here.
-function routedPath(uri: string): string | null {
+export function routedPath(uri: string): string | null {
   let decoded: string
   try {
     decoded = decodeURIComponent(uri.split("?")[0])
