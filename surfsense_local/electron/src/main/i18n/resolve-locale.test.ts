@@ -1,10 +1,17 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
+import { isLocale } from "./locales.ts"
 import { resolveLocale } from "./resolve-locale.ts"
 
 test("an explicit choice wins over the system languages", () => {
   assert.equal(resolveLocale("de", ["ja-JP", "en-US"]), "de")
+})
+
+test("Vietnamese is accepted as an explicit locale preference", () => {
+  assert.equal(isLocale("vi"), true)
+  assert.equal(resolveLocale("vi", ["en-US"]), "vi")
+  assert.equal(resolveLocale("system", ["vi-VN"]), "vi")
 })
 
 test("system follows the first supported system language by its base", () => {
