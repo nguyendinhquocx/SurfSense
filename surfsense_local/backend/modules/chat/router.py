@@ -43,7 +43,7 @@ from modules.chat.images.sources import (
     load_source_images,
 )
 from modules.chat.models import ChatMessage, ChatThread, MessageRole
-from modules.chat.prompt import build_context, resolve_citations
+from modules.chat.prompt import append_instructions, build_context, resolve_citations
 from modules.chat.reasoning import ReasoningTrace
 from modules.chat.runs.dependencies import ChatRunsDep
 from modules.chat.runs.live_text import save_while_running
@@ -76,6 +76,7 @@ from modules.llm.resolution import (
     resolve_generation,
 )
 from modules.llm.subscriptions.plan_usage_frame import plan_usage_frame
+from modules.settings.service import read_instructions
 from modules.source_scope.resolve import resolve_scope
 from modules.source_scope.schemas import SourceScope
 from modules.source_scope.thread_scope import store_thread_scope, thread_scope
@@ -287,6 +288,8 @@ async def send_message(
         not history and (thread.title or "").casefold() == "new chat"
     )
     grounding = build_context(hits, resolved.tier, indexing)
+    instructions = await transact(session, read_instructions)
+    system_prompt = append_instructions(grounding.instruction, instructions.basic)
     citations = grounding.citations
     logger.info(
         "chat: model %s/%s answering on the %s prompt (%s excerpts)",
@@ -297,12 +300,12 @@ async def send_message(
     )
     n_ctx = await _context_tokens_or_none(generator, selected.name)
     prompt_chars = (
-        len(grounding.instruction) + len(grounding.excerpts or "") + len(payload.text)
+        len(system_prompt) + len(grounding.excerpts or "") + len(payload.text)
     )
     _refuse_images_past_window(len(images), n_ctx, prompt_chars)
     found = await _source_images(session, hits, sees, n_ctx, len(images))
     prompt = await build_messages(
-        grounding.instruction,
+        system_prompt,
         history,
         payload.text,
         excerpts=grounding.excerpts,

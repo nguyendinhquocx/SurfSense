@@ -26,12 +26,15 @@ from modules.agent.opencode_config import (
 from modules.agent.opencode_failure import opencode_failure
 from modules.agent.thread_folder.repo_fence import fence_every_workspace
 from modules.jobs.packs.skills import job_skills
+from modules.settings.service import read_instructions
 from shared.config import get_agent_settings, get_storage_settings
 
 # Electron checks the file every 2 s and opencode answers about 2 s after it
 # starts; the rest is room for a slow disk on the first start of a session.
 READY_SECONDS = 60.0
 _POLL_SECONDS = 0.25
+# Turns and Settings must read, build and write one config snapshot in order.
+_CONFIG_WRITE_LOCK = asyncio.Lock()
 
 
 class AgentUnavailableError(RuntimeError):
@@ -67,26 +70,34 @@ async def ready_opencode(
 
     await transact(session, fence_every_workspace)
     model, window = await selected_model_window(session)
-    setup = AgentSetup(
-        model=model,
-        window=window,
-        reads_images=await selected_model_reads_images(session),
-        endpoint_url=_endpoint_url(),
-        launch_key=launch_key,
-        route=await transact(session, selected_call_route),
-        job_skills=await run_in_threadpool(job_skills),
-    )
+    reads_images = await selected_model_reads_images(session)
+    route = await transact(session, selected_call_route)
+    skills = await run_in_threadpool(job_skills)
     agent_dir = get_storage_settings().agent_dir
     config = agent_dir / CONFIG_FILE
-    await run_in_threadpool(write_opencode_config, config, setup)
-    if (
-        earns_a_start
-        and opencode_failure(agent_dir, config.stat().st_mtime) is not None
-    ):
-        # Electron starts opencode again only for a newer file, and an unchanged one is not rewritten.
-        os.utime(config)
-    written = config.stat().st_mtime
-    expected = json.loads(await run_in_threadpool(config.read_text, encoding="utf-8"))
+    async with _CONFIG_WRITE_LOCK:
+        instructions = await transact(session, read_instructions)
+        setup = AgentSetup(
+            model=model,
+            window=window,
+            reads_images=reads_images,
+            endpoint_url=_endpoint_url(),
+            launch_key=launch_key,
+            route=route,
+            instructions=instructions.agentic,
+            job_skills=skills,
+        )
+        await run_in_threadpool(write_opencode_config, config, setup)
+        if (
+            earns_a_start
+            and opencode_failure(agent_dir, config.stat().st_mtime) is not None
+        ):
+            # Electron starts opencode again only for a newer file, and an unchanged one is not rewritten.
+            os.utime(config)
+        written = config.stat().st_mtime
+        expected = json.loads(
+            await run_in_threadpool(config.read_text, encoding="utf-8")
+        )
 
     client = OpencodeClient(settings.opencode_url, settings.opencode_password)
     try:

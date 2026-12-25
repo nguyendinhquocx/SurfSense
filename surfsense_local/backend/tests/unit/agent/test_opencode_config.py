@@ -11,6 +11,7 @@ import pytest
 
 from modules.agent.opencode_config import (
     AgentSetup,
+    agent_prompt,
     declares_image_input,
     write_opencode_config,
 )
@@ -72,6 +73,29 @@ def test_a_responses_model_is_reached_through_openais_own_provider(
     assert provider["package"] == "@opencode/ai/providers/openai"
     assert provider["settings"]["baseURL"] == ENDPOINT
     assert provider["settings"]["apiKey"] == "launch-key"
+
+
+def test_saved_agentic_instructions_follow_the_upstream_agent_prompt(
+    tmp_path: Path,
+) -> None:
+    """The custom text is last, after SurfSense's upstream agent instructions."""
+    path = tmp_path / "opencode.json"
+    instructions = "Keep answers concise and in Vietnamese."
+    write_opencode_config(path, replace(setup(), instructions=instructions))
+
+    system = written(path)["agents"]["surfsense"]["system"]
+
+    assert system == f"{agent_prompt()}\n\nUser instructions:\n{instructions}"
+
+
+def test_empty_agentic_instructions_leave_the_upstream_prompt_unchanged(
+    tmp_path: Path,
+) -> None:
+    """An unset setting leaves the upstream prompt intact."""
+    path = tmp_path / "opencode.json"
+    write_opencode_config(path, setup())
+
+    assert written(path)["agents"]["surfsense"]["system"] == agent_prompt()
 
 
 def test_every_request_names_the_selected_model_titles_included(tmp_path: Path) -> None:

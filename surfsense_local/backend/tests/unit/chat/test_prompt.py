@@ -4,7 +4,8 @@ import re
 
 import pytest
 
-from modules.chat.prompt import build_context
+from modules.chat.history import build_messages
+from modules.chat.prompt import append_instructions, build_context
 from modules.llm.profile import Tier
 from shared.search import Hit
 
@@ -140,3 +141,36 @@ def test_every_tier_keeps_the_citation_contract() -> None:
             grounding.instruction
         )
         assert "  [1] body of 10" in (grounding.excerpts or "")
+
+
+@pytest.mark.parametrize("tier", list(Tier))
+@pytest.mark.parametrize("branch", ["hits", "no_hits", "still_reading"])
+async def test_basic_instructions_reach_each_system_prompt_branch_and_tier(
+    branch: str, tier: Tier
+) -> None:
+    """The saved Basic text follows whichever upstream system block this turn chose."""
+    instructions = "Answer briefly in Vietnamese."
+    if branch == "hits":
+        grounding = build_context([_hit(10, 42, (1, 4), "Report.pdf")], tier)
+    elif branch == "no_hits":
+        grounding = build_context([], tier)
+    else:
+        grounding = build_context([], tier, indexing=1)
+
+    prompt = await build_messages(
+        append_instructions(grounding.instruction, instructions),
+        [],
+        "Question",
+        excerpts=grounding.excerpts,
+    )
+
+    assert prompt.messages[0].role == "system"
+    assert instructions in prompt.messages[0].content
+
+
+def test_empty_basic_instructions_leave_the_upstream_system_prompt_unchanged() -> None:
+    """An empty or whitespace-only setting is a no-op."""
+    upstream = build_context([], Tier.COMPACT).instruction
+
+    assert append_instructions(upstream, "") == upstream
+    assert append_instructions(upstream, " \n ") == upstream

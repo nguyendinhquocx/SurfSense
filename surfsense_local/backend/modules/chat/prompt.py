@@ -85,6 +85,14 @@ class TurnGrounding:
     citations: list[Citation]
 
 
+def append_instructions(system: str, instructions: str) -> str:
+    """Append saved user instructions after the selected upstream system block."""
+    addition = instructions.strip()
+    if not addition:
+        return system
+    return f"{system.rstrip()}\n\nUser instructions:\n{addition}"
+
+
 def build_context(hits: list[Hit], tier: Tier, indexing: int = 0) -> TurnGrounding:
     """The instruction, this turn's excerpts and the citations their ids point at.
 

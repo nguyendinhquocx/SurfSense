@@ -150,6 +150,8 @@ class AgentSetup:
     launch_key: str
     # Where the model answers; opencode then speaks that route to the endpoint.
     route: CallRoute
+    # Settings text appended to SurfSense's system prompt; empty preserves upstream.
+    instructions: str = ""
     # Skills the installed job packs bring.
     job_skills: tuple[JobSkill, ...] = ()
 
@@ -198,7 +200,7 @@ def opencode_config(setup: AgentSetup, agent_dir: Path) -> dict[str, Any]:
             skills, tool_output_folder(agent_dir), setup.job_skills
         ),
         "agents": {
-            AGENT: {"mode": "primary", "system": agent_prompt()},
+            AGENT: {"mode": "primary", "system": agent_prompt(setup.instructions)},
             TITLE_AGENT: {"model": model},
         },
         # 2.x offers `todowrite` only with this; 1.x always did, and the thread
@@ -239,14 +241,16 @@ def declares_image_input(path: Path) -> bool:
     )
 
 
-def agent_prompt() -> str:
-    """SurfSense's instructions to the agent, in place of opencode's coding prompt."""
-    return (
+def agent_prompt(instructions: str = "") -> str:
+    """SurfSense's prompt plus saved instructions, in place of opencode's coding prompt."""
+    system = (
         files("modules.agent")
         .joinpath("prompts", "agent.md")
         .read_text(encoding="utf-8")
         .strip()
     )
+    addition = instructions.strip()
+    return system if not addition else f"{system}\n\nUser instructions:\n{addition}"
 
 
 def write_opencode_config(path: Path, setup: AgentSetup) -> bool:
