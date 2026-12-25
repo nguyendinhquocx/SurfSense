@@ -1,6 +1,22 @@
-import type { ComponentType } from "react"
+import {
+  useCallback,
+  useInsertionEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react"
 
 import { IN_CONTAINER } from "@/app/in-container"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -54,6 +70,7 @@ import { intl } from "@/i18n/intl"
 import { cn } from "@/lib/utils"
 
 import { AppearanceToggle } from "./appearance-toggle"
+import { InstructionsSettings } from "./instructions-settings"
 import { LanguageSelect } from "./language-select"
 import { ReduceMotionSelect } from "./reduce-motion-select"
 import { AudioModelsSettings } from "./models/audio-models-settings"
@@ -73,6 +90,7 @@ type SettingsNavItem = {
 
 export type SettingsSectionId =
   | "general"
+  | "instructions"
   | "chat-models"
   | "image-models"
   | "image-edit-models"
@@ -229,6 +247,7 @@ function GeneralSettings({
 // Add future settings pages here; the dialog navigation is generated from this list.
 const ALL_SECTIONS = [
   { id: "general", group: "settings", icon: Settings2Icon },
+  { id: "instructions", group: "settings", icon: Chat01Icon },
   { id: "access", group: "settings", icon: LockPasswordIcon },
   { id: "license", group: "settings", icon: LicenseIcon },
   { id: "plugins", group: "settings", icon: PlugIcon },
@@ -287,6 +306,11 @@ const SECTION_LABELS: Record<SettingsSectionId, () => string> = {
     intl.formatMessage({
       id: "settings_nav_general_label",
       defaultMessage: "General",
+    }),
+  instructions: () =>
+    intl.formatMessage({
+      id: "settings_nav_instructions_label",
+      defaultMessage: "Instructions",
     }),
   "chat-models": () =>
     intl.formatMessage({
@@ -370,6 +394,12 @@ const SECTION_LABELS: Record<SettingsSectionId, () => string> = {
     }),
 }
 
+type DocumentOverflowX = { root: string; body: string }
+
+type PendingSettingsAction =
+  | { kind: "close" }
+  | { kind: "section"; section: SettingsSectionId }
+
 export function SettingsDialog({
   open,
   section,
@@ -396,9 +426,84 @@ export function SettingsDialog({
   const sections = settingsSections(useLicensing())
   const activeSection =
     sections.find((candidate) => candidate.id === section) ?? sections[0]
+  const [instructionsDirty, setInstructionsDirty] = useState(false)
+  const [instructionsSaving, setInstructionsSaving] = useState(false)
+  const [instructionsResetKey, setInstructionsResetKey] = useState(0)
+  const overflowBeforeOpen = useRef<DocumentOverflowX | null>(null)
+  const overflowLockOpen = useRef(open)
+  const [pendingAction, setPendingAction] =
+    useState<PendingSettingsAction | null>(null)
+  useInsertionEffect(() => {
+    overflowLockOpen.current = open
+    if (!open) return
+    if (overflowBeforeOpen.current === null) {
+      overflowBeforeOpen.current = {
+        root: document.documentElement.style.overflowX,
+        body: document.body.style.overflowX,
+      }
+    }
+    document.documentElement.style.overflowX = "hidden"
+    document.body.style.overflowX = "hidden"
+    return () => {
+      overflowLockOpen.current = false
+      window.setTimeout(() => {
+        const previous = overflowBeforeOpen.current
+        if (overflowLockOpen.current || previous === null) return
+        document.documentElement.style.overflowX = previous.root
+        document.body.style.overflowX = previous.body
+        overflowBeforeOpen.current = null
+      }, 150)
+    }
+  }, [open])
+  const reportInstructionsDirty = useCallback((dirty: boolean) => {
+    setInstructionsDirty(dirty)
+  }, [])
+  const reportInstructionsSaving = useCallback((saving: boolean) => {
+    setInstructionsSaving(saving)
+  }, [])
+  const requestOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      if (instructionsSaving) return
+      if (instructionsDirty) {
+        setPendingAction({ kind: "close" })
+        return
+      }
+    }
+    onOpenChange(nextOpen)
+  }
+  const requestSectionChange = (nextSection: SettingsSectionId) => {
+    if (nextSection === activeSection.id) return
+    if (instructionsSaving) return
+    if (instructionsDirty) {
+      setPendingAction({ kind: "section", section: nextSection })
+      return
+    }
+    onSectionChange(nextSection)
+  }
+  const discardAndContinue = () => {
+    if (instructionsSaving) return
+    const action = pendingAction
+    setPendingAction(null)
+    setInstructionsDirty(false)
+    setInstructionsResetKey((key) => key + 1)
+    if (action?.kind === "close") onOpenChange(false)
+    if (action?.kind === "section") onSectionChange(action.section)
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={requestOpenChange}
+      onOpenChangeComplete={(nextOpen) => {
+        overflowLockOpen.current = nextOpen
+        const previous = overflowBeforeOpen.current
+        if (!nextOpen && previous !== null) {
+          document.documentElement.style.overflowX = previous.root
+          document.body.style.overflowX = previous.body
+          overflowBeforeOpen.current = null
+        }
+      }}
+    >
       <DialogContent className="h-192 max-h-[calc(100vh-2rem)] min-h-0 w-5xl gap-0 overflow-hidden rounded-2xl p-0 shadow-xl select-none sm:max-w-[calc(100%-2rem)]">
         <DialogHeader className="sr-only">
           <DialogTitle>
@@ -416,14 +521,14 @@ export function SettingsDialog({
         </DialogHeader>
 
         <div className="grid h-full min-h-0 grid-cols-[auto_minmax(0,1fr)]">
-          <aside className="min-h-0 w-50 overflow-y-auto overscroll-contain border-r bg-sidebar p-3 text-sidebar-foreground">
+          <aside className="min-h-0 w-14 overflow-y-auto overscroll-contain border-r bg-sidebar p-1 text-sidebar-foreground sm:w-50 sm:p-3">
             {(Object.keys(GROUP_LABELS) as SettingsNavItem["group"][]).map(
               (group, index) => (
                 <div key={group} className={cn(index > 0 && "mt-3")}>
                   <p
                     id={`settings-nav-${group}`}
                     className={cn(
-                      "px-2 pb-1.5 text-xs font-medium text-muted-foreground",
+                      "sr-only px-2 pb-1.5 text-xs font-medium text-muted-foreground sm:not-sr-only",
                       index === 0 ? "pt-5" : "pt-2"
                     )}
                   >
@@ -445,15 +550,19 @@ export function SettingsDialog({
                             type="button"
                             variant="ghost"
                             className={cn(
-                              "h-8 w-full justify-start rounded-lg",
+                              "h-8 min-h-11 w-full justify-center rounded-lg px-0 sm:min-h-0 sm:justify-start sm:px-2.5",
                               selected &&
                                 "bg-sidebar-accent text-sidebar-accent-foreground"
                             )}
                             aria-current={selected ? "page" : undefined}
-                            onClick={() => onSectionChange(section.id)}
+                            aria-label={SECTION_LABELS[section.id]()}
+                            disabled={instructionsSaving}
+                            onClick={() => requestSectionChange(section.id)}
                           >
                             <Icon />
-                            {SECTION_LABELS[section.id]()}
+                            <span className="sr-only sm:not-sr-only">
+                              {SECTION_LABELS[section.id]()}
+                            </span>
                           </Button>
                         )
                       })}
@@ -466,6 +575,15 @@ export function SettingsDialog({
           <section className="min-h-0 min-w-0 overflow-hidden bg-popover text-popover-foreground">
             {activeSection.id === "general" ? (
               <GeneralSettings onImported={onImported} />
+            ) : null}
+            {activeSection.id === "instructions" ? (
+              <InstructionsSettings
+                key={instructionsResetKey}
+                onDirtyChange={reportInstructionsDirty}
+                onSavingChange={reportInstructionsSaving}
+                confirmingDiscard={pendingAction !== null}
+                resetKey={instructionsResetKey}
+              />
             ) : null}
             {activeSection.id === "chat-models" ? (
               <ChatModelsSettings
@@ -517,6 +635,52 @@ export function SettingsDialog({
             ) : null}
           </section>
         </div>
+        <AlertDialog
+          open={pendingAction !== null}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setPendingAction(null)
+          }}
+        >
+          <AlertDialogContent className="select-none">
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {intl.formatMessage({
+                  id: "settings_instructions_discard_title",
+                  defaultMessage: "Discard unsaved instructions?",
+                })}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {intl.formatMessage({
+                  id: "settings_instructions_discard_body",
+                  defaultMessage:
+                    "Your changes have not been saved. Keep editing or discard them.",
+                })}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel
+                disabled={instructionsSaving}
+                className="min-h-11"
+              >
+                {intl.formatMessage({
+                  id: "settings_instructions_keep_button",
+                  defaultMessage: "Keep editing",
+                })}
+              </AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                disabled={instructionsSaving}
+                className="min-h-11"
+                onClick={discardAndContinue}
+              >
+                {intl.formatMessage({
+                  id: "settings_instructions_discard_button",
+                  defaultMessage: "Discard changes",
+                })}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   )
