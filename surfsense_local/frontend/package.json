@@ -12,6 +12,7 @@
     "translations:verify": "formatjs verify \"translations/*.json\" --source-locale en --missing-keys --extra-keys --structural-equality",
     "translations:pseudo": "formatjs compile translations/en.json --format simple --ast --pseudo-locale en-XA --out-file src/i18n/compiled/en-XA.json",
     "build": "pnpm translations && tsc -b && vite build",
+    "build:guest": "vite build --config vite.guest.config.ts",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "test": "pnpm translations && vitest run --project desktop --tags-filter \"!docker\"",
