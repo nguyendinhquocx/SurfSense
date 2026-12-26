@@ -65,14 +65,14 @@ export function DeleteModelDialog({
               ? intl.formatMessage({
                   id: "models_delete_dialog_stop_using_folder_body",
                   defaultMessage:
-                    "SurfSense stops using this file and deletes nothing. It stays where it is.",
+                    "Notebook stops using this file and deletes nothing. It stays where it is.",
                 })
               : keptBy
                 ? intl.formatMessage(
                     {
                       id: "models_delete_dialog_stop_using_body",
                       defaultMessage:
-                        "SurfSense stops using this file and deletes nothing. It stays where it is, in {app}.",
+                        "Notebook stops using this file and deletes nothing. It stays where it is, in {app}.",
                     },
                     { app: appName(keptBy) }
                   )

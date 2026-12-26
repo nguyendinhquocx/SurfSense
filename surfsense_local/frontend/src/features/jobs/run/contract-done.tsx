@@ -71,7 +71,7 @@ export function ContractDone({
             {
               id: "jobs_contract_done_body",
               defaultMessage:
-                "SurfSense checked {points, plural, one {# review point} other {# review points}} against your playbook with {model}.",
+                "Notebook checked {points, plural, one {# review point} other {# review points}} against your playbook with {model}.",
             },
             {
               points: tally.questions,
@@ -131,7 +131,7 @@ export function ContractDone({
           {intl.formatMessage({
             id: "jobs_contract_comments_body",
             defaultMessage:
-              "Each change carries a comment the other side can read. SurfSense’s reasoning and the playbook quote it rests on are internal comments: they stay in Studio and are left out of every download.",
+              "Each change carries a comment the other side can read. Notebook’s reasoning and the playbook quote it rests on are internal comments: they stay in Studio and are left out of every download.",
           })}
         </p>
       ) : null}

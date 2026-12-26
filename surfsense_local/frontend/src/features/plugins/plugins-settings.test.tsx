@@ -90,7 +90,7 @@ const REDDIT: FirstPartyEntry = {
   id: "reddit",
   name: "Reddit",
   description: "Read Reddit posts, their comments and whole subreddits.",
-  author: "SurfSense",
+  author: "Notebook",
   access: "license",
   hosts: ["plugins.surfsense.com"],
   about: "Read whole subreddits, their posts and every comment.",
@@ -577,7 +577,7 @@ describe("plugins settings", () => {
       "Exa Third-party Connect Key refused",
       // Connecting fixes neither: the server is down, or the license is.
       "Docs Custom Couldn’t connect",
-      "Reddit By SurfSense License expired",
+      "Reddit By Notebook License expired",
     ]) {
       expect(within(table).getByRole("row", { name })).toBeTruthy()
     }
@@ -692,7 +692,7 @@ describe("plugins settings", () => {
     ).toEqual(["Plugin", "Type", "Status"])
     for (const name of [
       "Notes Custom On",
-      "Reddit By SurfSense Needs a license",
+      "Reddit By Notebook Needs a license",
       "Wiki Third-party Off",
       "Acme Third-party No longer listed",
       "Docs Custom On New tools",
@@ -722,7 +722,7 @@ describe("plugins settings", () => {
     const user = userEvent.setup()
     render(<PluginsSettings />)
 
-    await screen.findByRole("region", { name: "By SurfSense" })
+    await screen.findByRole("region", { name: "By Notebook" })
     await user.click(screen.getByRole("tab", { name: "Yours" }))
     expect(screen.getByText("No plugins connected")).toBeTruthy()
     const panel = screen.getByRole("tabpanel", { name: "Yours" })
@@ -751,21 +751,21 @@ describe("plugins settings", () => {
       screen.getAllByRole("button", { name: "Add custom plugin" })
     ).toHaveLength(1)
     await user.click(screen.getByRole("tab", { name: "Browse" }))
-    await screen.findByRole("region", { name: "By SurfSense" })
+    await screen.findByRole("region", { name: "By Notebook" })
     expect(
       screen.getAllByRole("button", { name: "Add custom plugin" })
     ).toHaveLength(1)
     expect(screen.queryByRole("button", { name: "Add MCP server" })).toBeNull()
   })
 
-  it("browses SurfSense’s plugins first, then third-party ones under their switch", async () => {
+  it("browses Notebook’s plugins first, then third-party ones under their switch", async () => {
     api({ allowed: false, registry: [listed()] })
     const user = userEvent.setup()
     render(<PluginsSettings />)
 
     await user.click(await screen.findByRole("tab", { name: "Browse" }))
     const surfsense = await screen.findByRole("region", {
-      name: "By SurfSense",
+      name: "By Notebook",
     })
     const thirdParty = screen.getByRole("region", { name: "Third-party" })
     expect(
@@ -814,7 +814,7 @@ describe("plugins settings", () => {
       ).toBe("true")
     )
     expect(
-      await screen.findByRole("region", { name: "By SurfSense" })
+      await screen.findByRole("region", { name: "By Notebook" })
     ).toBeTruthy()
   })
 
@@ -823,7 +823,7 @@ describe("plugins settings", () => {
     render(<PluginsSettings start="browse" />)
 
     expect(
-      await screen.findByRole("region", { name: "By SurfSense" })
+      await screen.findByRole("region", { name: "By Notebook" })
     ).toBeTruthy()
     expect(
       screen.getByRole("tab", { name: "Browse" }).getAttribute("aria-selected")
@@ -1764,13 +1764,13 @@ describe("plugins settings", () => {
     ).toBeTruthy()
   })
 
-  it("lists SurfSense's plugins, with no license label while licensing is off, and connects one", async () => {
+  it("lists Notebook's plugins, with no license label while licensing is off, and connects one", async () => {
     const calls = api({ plugins: [], allowed: false })
     const user = userEvent.setup()
     render(<PluginsSettings />)
 
     const surfsense = await screen.findByRole("region", {
-      name: "By SurfSense",
+      name: "By Notebook",
     })
     expect(within(surfsense).getByText("Reddit")).toBeTruthy()
     // Licensing is off in every release (ADR 0092), so no entry asks for one.
@@ -1787,7 +1787,7 @@ describe("plugins settings", () => {
     ).toBeTruthy()
     await yours(user)
     const row = await screen.findByRole("row", {
-      name: "Reddit By SurfSense Needs a license",
+      name: "Reddit By Notebook Needs a license",
     })
     expect(row.querySelector("img")?.getAttribute("src")).toMatch(
       /\/plugins\/first-party\/icons\/reddit$/
@@ -1808,7 +1808,7 @@ describe("plugins settings", () => {
     )
 
     const surfsense = await screen.findByRole("region", {
-      name: "By SurfSense",
+      name: "By Notebook",
     })
     await user.click(within(surfsense).getByRole("button", { name: "Connect" }))
 
@@ -1833,7 +1833,7 @@ describe("plugins settings", () => {
     )
 
     const surfsense = await screen.findByRole("region", {
-      name: "By SurfSense",
+      name: "By Notebook",
     })
     await user.click(within(surfsense).getByRole("button", { name: "Connect" }))
 
@@ -1873,7 +1873,7 @@ describe("plugins settings", () => {
 
     await browse(user)
     const section = await screen.findByRole("region", { name: "Third-party" })
-    await screen.findByRole("region", { name: "By SurfSense" })
+    await screen.findByRole("region", { name: "By Notebook" })
     expect(within(section).queryByRole("listitem")).toBeNull()
     expect(
       calls.some((call) => call.path.startsWith("/plugins/registry"))
@@ -1886,7 +1886,7 @@ describe("plugins settings", () => {
     render(<PluginsSettings />)
 
     const surfsense = await screen.findByRole("region", {
-      name: "By SurfSense",
+      name: "By Notebook",
     })
     await user.click(within(surfsense).getByRole("button", { name: "Reddit" }))
 
@@ -1896,15 +1896,15 @@ describe("plugins settings", () => {
     const tools = within(page).getByRole("region", { name: "Tools" })
     expect(within(tools).getByText("scrape")).toBeTruthy()
     expect(within(page).getByText("Authentication")).toBeTruthy()
-    expect(within(page).getByText("SurfSense license")).toBeTruthy()
+    expect(within(page).getByText("Notebook license")).toBeTruthy()
     expect(within(page).getByText("Publisher")).toBeTruthy()
-    expect(within(page).getByText("SurfSense")).toBeTruthy()
+    expect(within(page).getByText("Notebook")).toBeTruthy()
     expect(within(page).getByText("Connects to")).toBeTruthy()
     expect(within(page).getByText("October 2026")).toBeTruthy()
     expect(within(page).getByRole("button", { name: "Connect" })).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "Back" }))
     expect(
-      await screen.findByRole("region", { name: "By SurfSense" })
+      await screen.findByRole("region", { name: "By Notebook" })
     ).toBeTruthy()
   })
 
@@ -1980,7 +1980,7 @@ describe("plugins settings", () => {
     await user.click(within(wiki).getByRole("button", { name: "Connect" }))
     const reminder = await screen.findByRole("alertdialog")
     expect(reminder.textContent).toContain(
-      "Wiki isn’t verified by SurfSense. Your requests and sign-in go to Wiki Project’s server"
+      "Wiki isn’t verified by Notebook. Your requests and sign-in go to Wiki Project’s server"
     )
     await user.click(within(reminder).getByRole("button", { name: "Cancel" }))
     expect(changes(calls)).toEqual([])
@@ -2019,7 +2019,7 @@ describe("plugins settings", () => {
     expect(within(page).getByText("Wiki Project")).toBeTruthy()
     await user.hover(within(page).getByText("Community"))
     expect(
-      await screen.findByText("Community plugin. Not verified by SurfSense.")
+      await screen.findByText("Community plugin. Not verified by Notebook.")
     ).toBeTruthy()
     expect(within(page).getByText("Signs in with")).toBeTruthy()
     expect(within(page).getByText("accounts.example.com")).toBeTruthy()
@@ -2052,7 +2052,7 @@ describe("plugins settings", () => {
 
     await browse(user)
     const surfsense = await screen.findByRole("region", {
-      name: "By SurfSense",
+      name: "By Notebook",
     })
     await user.click(within(surfsense).getByRole("button", { name: "Reddit" }))
 
@@ -2380,7 +2380,7 @@ describe("plugins settings", () => {
       signInEnds: "failed",
       signInFailure: {
         code: "sign_in_host_not_allowed",
-        message: "SurfSense isn't allowed to contact accounts.example.com.",
+        message: "Notebook isn't allowed to contact accounts.example.com.",
         host: "accounts.example.com",
         name: null,
       },
@@ -2397,7 +2397,7 @@ describe("plugins settings", () => {
       await within(plugin).findByRole("alert", {}, AFTER_POLLS)
     ).toHaveProperty(
       "textContent",
-      "SurfSense isn’t allowed to contact accounts.example.com."
+      "Notebook isn’t allowed to contact accounts.example.com."
     )
   })
 
@@ -2676,7 +2676,7 @@ describe("plugins settings", () => {
     expect(within(plugin).getByRole("button", { name: "Connect" })).toBeTruthy()
   })
 
-  it("asks for SurfSense’s plugin host before listing the registry", async () => {
+  it("asks for Notebook’s plugin host before listing the registry", async () => {
     const calls = api({
       plugins: [],
       allowed: true,

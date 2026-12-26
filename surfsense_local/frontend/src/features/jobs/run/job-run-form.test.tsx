@@ -127,7 +127,7 @@ describe("job run form", () => {
 
     expect(
       screen.getByText(
-        "The questionnaire you received, as an Excel file (.xlsx). Each run fills in one workbook: SurfSense fills in a copy and leaves your file as it is."
+        "The questionnaire you received, as an Excel file (.xlsx). Each run fills in one workbook: Notebook fills in a copy and leaves your file as it is."
       )
     ).toBeTruthy()
     const filled = screen.getByRole("group", { name: "Workbook to fill in" })

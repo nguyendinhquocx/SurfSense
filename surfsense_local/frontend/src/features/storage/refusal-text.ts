@@ -10,12 +10,12 @@ const REFUSALS: Record<StorageRefusalCode, () => string> = {
   same_folder: () =>
     intl.formatMessage({
       id: "storage_refusal_same_folder_error",
-      defaultMessage: "SurfSense already uses this folder.",
+      defaultMessage: "Notebook already uses this folder.",
     }),
   inside_current: () =>
     intl.formatMessage({
       id: "storage_refusal_inside_current_error",
-      defaultMessage: "Choose a folder outside the one SurfSense uses now.",
+      defaultMessage: "Choose a folder outside the one Notebook uses now.",
     }),
   inside_app: () =>
     intl.formatMessage({
@@ -32,7 +32,7 @@ const REFUSALS: Record<StorageRefusalCode, () => string> = {
   not_writable: () =>
     intl.formatMessage({
       id: "storage_refusal_not_writable_error",
-      defaultMessage: "SurfSense can’t write to this folder.",
+      defaultMessage: "Notebook can’t write to this folder.",
     }),
   no_large_files: () =>
     intl.formatMessage({
@@ -50,7 +50,7 @@ const REFUSALS: Record<StorageRefusalCode, () => string> = {
     intl.formatMessage({
       id: "storage_refusal_target_occupied_error",
       defaultMessage:
-        "This folder already has files in it that aren’t SurfSense’s. Choose another.",
+        "This folder already has files in it that aren’t Notebook’s. Choose another.",
     }),
   not_enough_room: () =>
     intl.formatMessage({

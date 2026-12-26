@@ -171,7 +171,7 @@ function AddPluginForm({
                 {intl.formatMessage({
                   id: "plugins_add_sse_body",
                   defaultMessage:
-                    "SurfSense doesn’t support SSE servers. Use the server’s Streamable HTTP address, which often ends in /mcp.",
+                    "Notebook doesn’t support SSE servers. Use the server’s Streamable HTTP address, which often ends in /mcp.",
                 })}
               </AlertDescription>
             </Alert>
@@ -226,7 +226,7 @@ function AddPluginForm({
   )
 }
 
-/** Connecting a server by its URL; SurfSense lists its tools before it is added. */
+/** Connecting a server by its URL; Notebook lists its tools before it is added. */
 export function AddPluginDialog({
   open,
   onOpenChange,
@@ -253,7 +253,7 @@ export function AddPluginDialog({
             {intl.formatMessage({
               id: "plugins_add_body",
               defaultMessage:
-                "A remote MCP server, reached by its URL. SurfSense lists its tools before adding it.",
+                "A remote MCP server, reached by its URL. Notebook lists its tools before adding it.",
             })}
           </DialogDescription>
         </DialogHeader>

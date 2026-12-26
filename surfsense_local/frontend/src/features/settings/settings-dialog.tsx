@@ -122,7 +122,7 @@ function GeneralSettings({
       description={intl.formatMessage({
         id: "settings_general_body",
         defaultMessage:
-          "Manage how SurfSense looks and behaves on this device.",
+          "Manage how Notebook looks and behaves on this device.",
       })}
     >
       <div className="flex items-center justify-between gap-8">
@@ -136,7 +136,7 @@ function GeneralSettings({
           <p className="text-sm text-pretty text-muted-foreground">
             {intl.formatMessage({
               id: "settings_general_appearance_body",
-              defaultMessage: "Choose how SurfSense looks on this device.",
+              defaultMessage: "Choose how Notebook looks on this device.",
             })}
           </p>
         </div>
@@ -154,7 +154,7 @@ function GeneralSettings({
             {intl.formatMessage({
               id: "settings_general_language_body",
               defaultMessage:
-                "Choose the language SurfSense uses on this device.",
+                "Choose the language Notebook uses on this device.",
             })}
           </p>
         </div>
@@ -194,7 +194,7 @@ function GeneralSettings({
             <h3 className="text-sm font-medium text-balance">
               {intl.formatMessage({
                 id: "settings_general_cloud_import_title",
-                defaultMessage: "Import from SurfSense cloud",
+                defaultMessage: "Import from Notebook cloud",
               })}
             </h3>
             <Tooltip>
@@ -207,7 +207,7 @@ function GeneralSettings({
                     aria-label={intl.formatMessage({
                       id: "settings_general_cloud_import_info_aria",
                       defaultMessage:
-                        "More about importing from SurfSense cloud",
+                        "More about importing from Notebook cloud",
                     })}
                   >
                     <InformationCircleIcon
@@ -234,7 +234,7 @@ function GeneralSettings({
             {intl.formatMessage({
               id: "settings_general_cloud_import_body",
               defaultMessage:
-                "Upload the ZIP you exported from SurfSense cloud.",
+                "Upload the ZIP you exported from Notebook cloud.",
             })}
           </p>
         </div>
@@ -515,7 +515,7 @@ export function SettingsDialog({
           <DialogDescription>
             {intl.formatMessage({
               id: "settings_dialog_body",
-              defaultMessage: "Manage your SurfSense preferences.",
+              defaultMessage: "Manage your Notebook preferences.",
             })}
           </DialogDescription>
         </DialogHeader>

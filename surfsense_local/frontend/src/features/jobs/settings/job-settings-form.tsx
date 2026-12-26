@@ -109,7 +109,7 @@ export function JobSettingsForm({
               {intl.formatMessage({
                 id: "jobs_settings_checker_body",
                 defaultMessage:
-                  "SurfSense checks each answer a second time before writing it. Another model can make that check; one that doesn’t run on this computer receives each question and its passages.",
+                  "Notebook checks each answer a second time before writing it. Another model can make that check; one that doesn’t run on this computer receives each question and its passages.",
               })}
             </p>
             <CheckerModelSelect

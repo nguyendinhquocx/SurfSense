@@ -93,7 +93,7 @@ export function OfficeSupportSettings({
       description={intl.formatMessage({
         id: "office_support_settings_body",
         defaultMessage:
-          "LibreOffice lets SurfSense show Word and PowerPoint pages as Office lays them out, put real totals in the workbooks it makes, and convert documents to PDF. It is optional, free, and nothing downloads until you turn it on.",
+          "LibreOffice lets Notebook show Word and PowerPoint pages as Office lays them out, put real totals in the workbooks it makes, and convert documents to PDF. It is optional, free, and nothing downloads until you turn it on.",
       })}
     >
       {status.isLoading ? (
@@ -127,7 +127,7 @@ export function OfficeSupportSettings({
             {intl.formatMessage({
               id: "office_support_settings_licence_body",
               defaultMessage:
-                "LibreOffice is made by The Document Foundation and is free software under the Mozilla Public License 2.0. SurfSense runs it with its own settings: macros, links to other files and LibreOffice’s own updates are off.",
+                "LibreOffice is made by The Document Foundation and is free software under the Mozilla Public License 2.0. Notebook runs it with its own settings: macros, links to other files and LibreOffice’s own updates are off.",
             })}
           </p>
           {office.offer ? (

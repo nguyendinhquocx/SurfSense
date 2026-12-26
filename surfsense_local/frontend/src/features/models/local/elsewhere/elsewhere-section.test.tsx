@@ -139,7 +139,7 @@ describe("models other apps downloaded", () => {
     expect(screen.getByText("41K context")).toBeTruthy()
     expect(
       screen.getByText(
-        "Found in Ollama. SurfSense uses each file where it is and never changes it, and nothing leaves this computer."
+        "Found in Ollama. Notebook uses each file where it is and never changes it, and nothing leaves this computer."
       )
     ).toBeTruthy()
     // Nothing to download, so nothing says so.
@@ -191,7 +191,7 @@ describe("models other apps downloaded", () => {
     expect(onUse).toHaveBeenCalledWith("ollama-qwen3-8b")
   })
 
-  it("shows nothing where nothing outside SurfSense can be read", async () => {
+  it("shows nothing where nothing outside Notebook can be read", async () => {
     const fetch = serving(elsewhere({ available: false, rows: [] }))
     vi.stubGlobal("fetch", fetch)
     withPicker("/x.gguf")
@@ -295,7 +295,7 @@ describe("models other apps downloaded", () => {
         "Can’t use this file",
         expect.objectContaining({
           description:
-            "This model turns text into numbers for search. It cannot answer questions, and SurfSense already has its own.",
+            "This model turns text into numbers for search. It cannot answer questions, and Notebook already has its own.",
         })
       )
     )
@@ -323,13 +323,13 @@ describe("models other apps downloaded", () => {
     render(<ElsewhereSection onUse={vi.fn()} />)
     await user.click(
       await screen.findByRole("button", {
-        name: "1 more model SurfSense can’t run",
+        name: "1 more model Notebook can’t run",
       })
     )
 
     expect(
       screen.getByText(
-        "gpt-oss:20b (Ollama): This model is in a format SurfSense’s runtime cannot load."
+        "gpt-oss:20b (Ollama): This model is in a format Notebook’s runtime cannot load."
       )
     ).toBeTruthy()
   })

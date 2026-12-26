@@ -11,7 +11,7 @@ import { useDeliveries } from "./packs/download-job-packs"
 import { JobRunsList } from "./runs/job-runs-list"
 import { useJobPacks } from "./use-job-packs"
 
-/** Every job SurfSense sells or this computer has, then the workspace's recent runs. */
+/** Every job Notebook sells or this computer has, then the workspace's recent runs. */
 export function JobList({
   workspaceId,
   onRun,

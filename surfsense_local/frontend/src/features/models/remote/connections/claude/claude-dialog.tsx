@@ -51,7 +51,7 @@ function ContainerStateBody({
             {intl.formatMessage({
               id: "models_claude_dialog_container_install_body",
               defaultMessage:
-                "Install Claude Code in the SurfSense container. On the computer running Docker, in the folder with docker-compose.yml, run:",
+                "Install Claude Code in the Notebook container. On the computer running Docker, in the folder with docker-compose.yml, run:",
             })}
             <ContainerCommand command={INSTALL_IN_CONTAINER} />
           </li>
@@ -91,7 +91,7 @@ function ContainerStateBody({
             {intl.formatMessage({
               id: "models_claude_dialog_container_too_old_body",
               defaultMessage:
-                "The Claude Code in the container is too old for SurfSense. Run the install again to update it, then check again:",
+                "The Claude Code in the container is too old for Notebook. Run the install again to update it, then check again:",
             })}
           </p>
           <ContainerCommand command={INSTALL_IN_CONTAINER} />
@@ -148,14 +148,14 @@ function StateBody({ option }: { option: ClaudeStatus }) {
                 {
                   id: "models_claude_dialog_too_old_body",
                   defaultMessage:
-                    "Claude Code {version} is too old for SurfSense. Update it, then check again.",
+                    "Claude Code {version} is too old for Notebook. Update it, then check again.",
                 },
                 { version: option.version }
               )
             : intl.formatMessage({
                 id: "models_claude_dialog_unreadable_version_body",
                 defaultMessage:
-                  "SurfSense couldn’t read which Claude Code is installed. Update it, then check again.",
+                  "Notebook couldn’t read which Claude Code is installed. Update it, then check again.",
               })}
         </p>
       )
@@ -252,7 +252,7 @@ export function ClaudeDialog({
             {intl.formatMessage({
               id: "models_claude_dialog_body",
               defaultMessage:
-                "SurfSense uses your Claude Pro, Max or Team plan through Claude Code on this computer. Your sign-in stays in Claude Code, and SurfSense never sees it. Use counts toward your plan’s limits, as it does in Claude Code.",
+                "Notebook uses your Claude Pro, Max or Team plan through Claude Code on this computer. Your sign-in stays in Claude Code, and Notebook never sees it. Use counts toward your plan’s limits, as it does in Claude Code.",
             })}
           </DialogDescription>
         </DialogHeader>

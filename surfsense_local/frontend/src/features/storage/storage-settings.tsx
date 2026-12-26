@@ -97,7 +97,7 @@ export function StorageSettings() {
       })}
       description={intl.formatMessage({
         id: "storage_settings_body",
-        defaultMessage: "Choose which drive SurfSense keeps its files on.",
+        defaultMessage: "Choose which drive Notebook keeps its files on.",
       })}
       scrollable="all"
     >

@@ -20,7 +20,7 @@ export function ReportIssueSettings() {
       description={intl.formatMessage({
         id: "feedback_settings_body",
         defaultMessage:
-          "Describe what went wrong, and GitHub opens with your report filled in for the SurfSense team.",
+          "Describe what went wrong, and GitHub opens with your report filled in for the Notebook team.",
       })}
     >
       <IssueReportForm active />

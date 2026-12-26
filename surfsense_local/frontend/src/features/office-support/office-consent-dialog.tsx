@@ -43,7 +43,7 @@ export function OfficeConsentDialog({
               {
                 id: "office_support_consent_body",
                 defaultMessage:
-                  "SurfSense downloads LibreOffice {version} ({size, number, ::unit/megabyte .}), made by The Document Foundation, from {host}, which may hand the download to one of its mirrors. It sends your IP address and the file’s name, nothing else. LibreOffice then runs on this computer only, to lay out Word and PowerPoint pages exactly, recalculate workbook totals and convert documents to PDF.",
+                  "Notebook downloads LibreOffice {version} ({size, number, ::unit/megabyte .}), made by The Document Foundation, from {host}, which may hand the download to one of its mirrors. It sends your IP address and the file’s name, nothing else. LibreOffice then runs on this computer only, to lay out Word and PowerPoint pages exactly, recalculate workbook totals and convert documents to PDF.",
               },
               {
                 version: offer.version,

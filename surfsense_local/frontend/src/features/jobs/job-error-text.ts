@@ -41,7 +41,7 @@ const downloadRefusals: Record<string, (error: ApiError) => string> = {
       {
         id: "jobs_error_egress_disabled",
         defaultMessage:
-          "SurfSense didn’t contact its license server, {host}. Try again and choose Allow, or allow it in Settings › Network.",
+          "Notebook didn’t contact its license server, {host}. Try again and choose Allow, or allow it in Settings › Network.",
       },
       {
         host:
@@ -87,7 +87,7 @@ const outcomes: Record<string, OutcomeWords> = {
           {
             id: "jobs_row_deferred_pack_status",
             defaultMessage:
-              "{job} comes in the same pack as a job whose run was under way, so it waits. SurfSense tries again once the run ends.",
+              "{job} comes in the same pack as a job whose run was under way, so it waits. Notebook tries again once the run ends.",
           },
           { job }
         )
@@ -95,7 +95,7 @@ const outcomes: Record<string, OutcomeWords> = {
           {
             id: "jobs_row_deferred_status",
             defaultMessage:
-              "A run of {job} was under way, so any newer version waits. SurfSense checks again once the run ends.",
+              "A run of {job} was under way, so any newer version waits. Notebook checks again once the run ends.",
           },
           { job }
         ),
@@ -112,7 +112,7 @@ const outcomes: Record<string, OutcomeWords> = {
       {
         id: "jobs_error_pack_not_covered",
         defaultMessage:
-          "{job} comes only in a pack with a job your license doesn’t include, so SurfSense’s license server sent nothing. Contact SurfSense support.",
+          "{job} comes only in a pack with a job your license doesn’t include, so Notebook’s license server sent nothing. Contact Notebook support.",
       },
       { job }
     ),
@@ -120,20 +120,20 @@ const outcomes: Record<string, OutcomeWords> = {
     intl.formatMessage({
       id: "jobs_error_license_not_valid",
       defaultMessage:
-        "SurfSense’s license server didn’t accept this license, so it sent nothing. Check for renewal in Settings › License, or contact SurfSense support.",
+        "Notebook’s license server didn’t accept this license, so it sent nothing. Check for renewal in Settings › License, or contact Notebook support.",
     }),
   license_not_found: () =>
     intl.formatMessage({
       id: "jobs_error_license_not_found",
       defaultMessage:
-        "SurfSense’s license server has no license with this key.",
+        "Notebook’s license server has no license with this key.",
     }),
   needs_newer_app: (job) =>
     intl.formatMessage(
       {
         id: "jobs_error_needs_newer_app",
         defaultMessage:
-          "{job} needs a newer version of SurfSense. Update the app, then download it again.",
+          "{job} needs a newer version of Notebook. Update the app, then download it again.",
       },
       { job }
     ),
@@ -141,7 +141,7 @@ const outcomes: Record<string, OutcomeWords> = {
     intl.formatMessage(
       {
         id: "jobs_error_unknown_job",
-        defaultMessage: "SurfSense’s license server has no download for {job}.",
+        defaultMessage: "Notebook’s license server has no download for {job}.",
       },
       { job }
     ),
@@ -156,7 +156,7 @@ const outcomes: Record<string, OutcomeWords> = {
       {
         id: "jobs_error_unavailable",
         defaultMessage:
-          "SurfSense’s license server couldn’t send {job}. Try again later.",
+          "Notebook’s license server couldn’t send {job}. Try again later.",
       },
       { job }
     ),
@@ -165,7 +165,7 @@ const outcomes: Record<string, OutcomeWords> = {
       {
         id: "jobs_error_refused",
         defaultMessage:
-          "The download of {job} didn’t pass SurfSense’s checks, so it wasn’t installed.",
+          "The download of {job} didn’t pass Notebook’s checks, so it wasn’t installed.",
       },
       { job }
     ),
@@ -176,7 +176,7 @@ const outcomes: Record<string, OutcomeWords> = {
       {
         id: "jobs_error_license_outdated",
         defaultMessage:
-          "Your license has changed on SurfSense’s license server. Check for renewal in Settings › License, then download {job} again.",
+          "Your license has changed on Notebook’s license server. Check for renewal in Settings › License, then download {job} again.",
       },
       { job }
     ),
@@ -185,7 +185,7 @@ const outcomes: Record<string, OutcomeWords> = {
       {
         id: "jobs_error_not_written",
         defaultMessage:
-          "SurfSense couldn’t save {job} on this computer. Check that the disk has room, then try again.",
+          "Notebook couldn’t save {job} on this computer. Check that the disk has room, then try again.",
       },
       { job }
     ),
@@ -205,14 +205,14 @@ const notAPack = () =>
   intl.formatMessage({
     id: "jobs_error_not_a_pack",
     defaultMessage:
-      "This file isn’t a SurfSense job pack. Choose the job pack’s .zip file.",
+      "This file isn’t a Notebook job pack. Choose the job pack’s .zip file.",
   })
 
 const tampered = () =>
   intl.formatMessage({
     id: "jobs_error_pack_tampered",
     defaultMessage:
-      "This job pack was changed after SurfSense signed it, or SurfSense didn’t sign it, so it can’t be used.",
+      "This job pack was changed after Notebook signed it, or Notebook didn’t sign it, so it can’t be used.",
   })
 
 /** Said before sending a file past the backend's cap. */
@@ -240,7 +240,7 @@ const importRefusals: Record<string, () => string> = {
     intl.formatMessage({
       id: "jobs_error_pack_needs_newer_app",
       defaultMessage:
-        "This job pack needs a newer version of SurfSense. Update the app, then import it again.",
+        "This job pack needs a newer version of Notebook. Update the app, then import it again.",
     }),
   PACK_OLDER: () =>
     intl.formatMessage({
@@ -263,7 +263,7 @@ const importRefusals: Record<string, () => string> = {
     intl.formatMessage({
       id: "jobs_error_pack_not_written",
       defaultMessage:
-        "SurfSense couldn’t save the pack on this computer. Check that the disk has room, then try again.",
+        "Notebook couldn’t save the pack on this computer. Check that the disk has room, then try again.",
     }),
 }
 

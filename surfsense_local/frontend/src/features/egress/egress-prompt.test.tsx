@@ -130,7 +130,7 @@ describe("egress prompt", () => {
     })
 
     expect(prompt.textContent).toContain(
-      "Allowing also lets SurfSense reach auth.notes.example."
+      "Allowing also lets Notebook reach auth.notes.example."
     )
     await user.click(screen.getByRole("button", { name: "Cancel" }))
     expect(await refused).toBeInstanceOf(Error)
@@ -224,7 +224,7 @@ describe("egress prompt", () => {
     })
 
     const dialog = await screen.findByRole("alertdialog", {
-      name: "Allow SurfSense to check for updates?",
+      name: "Allow Notebook to check for updates?",
     })
     expect(dialog.textContent).toContain("asks github.com whether")
     expect(dialog.textContent).toContain(
@@ -249,7 +249,7 @@ describe("egress prompt", () => {
     })
 
     const dialog = await screen.findByRole("alertdialog", {
-      name: "Allow SurfSense to check for updates?",
+      name: "Allow Notebook to check for updates?",
     })
     expect(dialog.textContent).toContain(
       "reads the list of releases on github.com"
@@ -269,7 +269,7 @@ describe("egress prompt", () => {
     })
 
     const dialog = await screen.findByRole("alertdialog", {
-      name: "Allow SurfSense to check for updates?",
+      name: "Allow Notebook to check for updates?",
     })
     expect(dialog.textContent).toContain(
       "the update server your organization set"
@@ -278,7 +278,7 @@ describe("egress prompt", () => {
   })
 
   it.each(["plugin_registry", "plugin"])(
-    "says SurfSense's plugin host gets the license key for paid plugins (%s)",
+    "says Notebook's plugin host gets the license key for paid plugins (%s)",
     async (purpose) => {
       vi.stubGlobal(
         "fetch",
@@ -351,7 +351,7 @@ describe("egress prompt", () => {
       "api.surfsense.com, its license server, for your license’s latest file and for the jobs your license includes, sending your license key and your IP address"
     )
     expect(prompt.textContent).toContain(
-      "A job download also sends the job’s code, the version you already have and the kinds of job this version of SurfSense can run."
+      "A job download also sends the job’s code, the version you already have and the kinds of job this version of Notebook can run."
     )
     expect(prompt.textContent).toContain(
       "for newer versions of your jobs, while a license with jobs is active"
@@ -393,7 +393,7 @@ describe("egress prompt", () => {
     void requestVoid("/job-packs/download", { method: "POST" }).catch(() => {})
 
     const dialog = await screen.findByRole("alertdialog", {
-      name: "Allow reaching SurfSense’s license server?",
+      name: "Allow reaching Notebook’s license server?",
     })
     expect(dialog.textContent).toContain(
       "api.surfsense.com, its license server"
@@ -546,7 +546,7 @@ describe("egress prompt", () => {
       "A search the agent writes can carry words from your chats or files, but nothing else from them is sent."
     )
     // There is no SurfSense search server any more (ADR 0092).
-    expect(dialog.textContent).not.toContain("SurfSense runs this server.")
+    expect(dialog.textContent).not.toContain("Notebook runs this server.")
   })
 
   it("never mentions a license key to a third-party plugin's host", async () => {

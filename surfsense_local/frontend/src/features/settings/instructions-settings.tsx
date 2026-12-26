@@ -93,7 +93,7 @@ export function InstructionsSettings({
   const description = intl.formatMessage({
     id: "settings_instructions_body",
     defaultMessage:
-      "Add guidance for new Basic and Agentic turns. Leave a field empty to keep SurfSense’s default instructions.",
+      "Add guidance for new Basic and Agentic turns. Leave a field empty to keep Notebook’s default instructions.",
   })
 
   if (saved.isPending) {

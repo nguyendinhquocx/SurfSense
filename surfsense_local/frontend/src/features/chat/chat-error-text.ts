@@ -34,7 +34,7 @@ const chatErrorText: Record<
   model_cannot_run: () =>
     intl.formatMessage({
       id: "chat_error_model_cannot_run",
-      defaultMessage: "SurfSense cannot run this model. Pick another model.",
+      defaultMessage: "Notebook cannot run this model. Pick another model.",
     }),
   context_too_long: () =>
     intl.formatMessage({
@@ -145,7 +145,7 @@ export function translatedChatError(error: {
     return intl.formatMessage({
       id: "chat_error_network_llamacpp",
       defaultMessage:
-        "Couldn’t reach the local model runtime. Restart SurfSense to start it again.",
+        "Couldn’t reach the local model runtime. Restart Notebook to start it again.",
     })
   }
   const text = Object.hasOwn(chatErrorText, error.kind)

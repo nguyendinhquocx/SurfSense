@@ -10,7 +10,7 @@ const licenseErrorText: Record<string, (error: ApiError) => string> = {
   not_a_license_file: () =>
     intl.formatMessage({
       id: "license_error_not_a_license_file",
-      defaultMessage: "This is not a SurfSense license file.",
+      defaultMessage: "This is not a Notebook license file.",
     }),
   unsupported_algorithm: () =>
     intl.formatMessage({
@@ -22,7 +22,7 @@ const licenseErrorText: Record<string, (error: ApiError) => string> = {
     intl.formatMessage({
       id: "license_error_bad_signature",
       defaultMessage:
-        "This license file was not issued by SurfSense, or it was altered.",
+        "This license file was not issued by Notebook, or it was altered.",
     }),
   clock_untrusted: () =>
     intl.formatMessage({
@@ -45,13 +45,13 @@ const licenseErrorText: Record<string, (error: ApiError) => string> = {
     intl.formatMessage({
       id: "license_error_refresh_not_found",
       defaultMessage:
-        "SurfSense’s license server has no license with this key.",
+        "Notebook’s license server has no license with this key.",
     }),
   refresh_refused: () =>
     intl.formatMessage({
       id: "license_error_refresh_refused",
       defaultMessage:
-        "SurfSense’s license server will not renew this license. Contact support.",
+        "Notebook’s license server will not renew this license. Contact support.",
     }),
   refresh_rate_limited: () =>
     intl.formatMessage({
@@ -63,7 +63,7 @@ const licenseErrorText: Record<string, (error: ApiError) => string> = {
     intl.formatMessage({
       id: "license_error_refresh_unavailable",
       defaultMessage:
-        "SurfSense’s license server could not send a renewed file; try again later.",
+        "Notebook’s license server could not send a renewed file; try again later.",
     }),
   // Shown when the consent question was cancelled or could not be asked.
   refresh_egress_blocked: (error) =>
@@ -71,7 +71,7 @@ const licenseErrorText: Record<string, (error: ApiError) => string> = {
       {
         id: "license_error_refresh_egress_blocked",
         defaultMessage:
-          "Allow SurfSense’s license server, {host}, in Settings › Network, then try again.",
+          "Allow Notebook’s license server, {host}, in Settings › Network, then try again.",
       },
       {
         host:

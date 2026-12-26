@@ -184,7 +184,7 @@ function BootstrapScreens({ startupInput }: { startupInput: StartupInput }) {
           <AlertTitle>
             {intl.formatMessage({
               id: "app_bootstrap_start_failed_title",
-              defaultMessage: "SurfSense could not start",
+              defaultMessage: "Notebook could not start",
             })}
           </AlertTitle>
           <AlertDescription>

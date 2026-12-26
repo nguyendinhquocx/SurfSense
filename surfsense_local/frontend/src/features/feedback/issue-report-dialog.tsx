@@ -62,7 +62,7 @@ export function IssueReportDialog() {
                 {intl.formatMessage({
                   id: "feedback_dialog_body",
                   defaultMessage:
-                    "Describe what went wrong, and GitHub opens with your report filled in for the SurfSense team.",
+                    "Describe what went wrong, and GitHub opens with your report filled in for the Notebook team.",
                 })}
               </DialogDescription>
             </DialogHeader>

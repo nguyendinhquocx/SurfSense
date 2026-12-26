@@ -39,7 +39,7 @@ export function PasteCallback({ flowId }: { flowId: string }) {
           : intl.formatMessage({
               id: "models_chatgpt_paste_failed_error",
               defaultMessage:
-                "SurfSense couldn’t finish the sign-in. Try again.",
+                "Notebook couldn’t finish the sign-in. Try again.",
             })
       )
     }

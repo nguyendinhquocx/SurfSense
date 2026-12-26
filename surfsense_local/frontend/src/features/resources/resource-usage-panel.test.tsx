@@ -86,17 +86,17 @@ describe("resource usage panel", () => {
 
     const ram = meter("RAM")
     expect(ram.getAttribute("aria-valuetext")).toBe(
-      "9.8 GB of 16.0 GB in use. SurfSense is using 3.1 GB."
+      "9.8 GB of 16.0 GB in use. Notebook is using 3.1 GB."
     )
     expect(within(ram.closest("[data-row]")!).getByText("3.1 GB")).toBeTruthy()
     expect(meter("VRAM").getAttribute("aria-valuetext")).toBe(
-      "7.2 GB of 9.8 GB in use. SurfSense is using 5.5 GB."
+      "7.2 GB of 9.8 GB in use. Notebook is using 5.5 GB."
     )
     expect(meter("CPU").getAttribute("aria-valuetext")).toBe(
-      "23% busy. SurfSense is using 12%."
+      "23% busy. Notebook is using 12%."
     )
     expect(meter("GPU").getAttribute("aria-valuetext")).toBe(
-      "41% busy. SurfSense is using 38%."
+      "41% busy. Notebook is using 38%."
     )
   })
 
@@ -142,7 +142,7 @@ describe("resource usage panel", () => {
     render(<ResourceUsagePanel usage={amd} isError={false} />)
 
     expect(meter("VRAM").getAttribute("aria-valuetext")).toBe(
-      "7.2 GB of 9.8 GB in use. SurfSense’s share isn’t reported on this system."
+      "7.2 GB of 9.8 GB in use. Notebook’s share isn’t reported on this system."
     )
   })
 
@@ -179,7 +179,7 @@ describe("resource usage panel", () => {
     expect(meter("GPU")).toBeTruthy()
   })
 
-  it("heads each part: the whole machine, SurfSense by engine, and the graphics cards", () => {
+  it("heads each part: the whole machine, Notebook by engine, and the graphics cards", () => {
     render(<ResourceUsagePanel usage={LOADED} isError={false} />)
 
     const machine = screen.getByRole("region", { name: "This computer" })

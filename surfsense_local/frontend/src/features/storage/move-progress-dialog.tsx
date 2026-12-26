@@ -61,7 +61,7 @@ export function MoveProgressDialog() {
               {intl.formatMessage({
                 id: "storage_move_failed_body",
                 defaultMessage:
-                  "Nothing was lost: SurfSense keeps using the folder it had.",
+                  "Nothing was lost: Notebook keeps using the folder it had.",
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -69,7 +69,7 @@ export function MoveProgressDialog() {
             <Button type="button" onClick={() => void bridge?.restart()}>
               {intl.formatMessage({
                 id: "storage_move_failed_restart_button",
-                defaultMessage: "Restart SurfSense",
+                defaultMessage: "Restart Notebook",
               })}
             </Button>
           </AlertDialogFooter>
@@ -99,7 +99,7 @@ export function MoveProgressDialog() {
             {intl.formatMessage({
               id: "storage_move_progress_body",
               defaultMessage:
-                "Keep SurfSense open. It restarts when the move is done.",
+                "Keep Notebook open. It restarts when the move is done.",
             })}
           </AlertDialogDescription>
         </AlertDialogHeader>

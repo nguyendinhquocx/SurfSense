@@ -525,7 +525,7 @@ export function useSources(workspaceId: number) {
                   {
                     id: "sources_upload_folder_unsupported_body",
                     defaultMessage:
-                      "{count, plural, one {Skipped # file of a type SurfSense can’t read.} other {Skipped # files of types SurfSense can’t read.}}",
+                      "{count, plural, one {Skipped # file of a type Notebook can’t read.} other {Skipped # files of types Notebook can’t read.}}",
                   },
                   { count: unsupportedNames.length }
                 )

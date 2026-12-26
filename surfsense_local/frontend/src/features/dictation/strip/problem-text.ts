@@ -59,7 +59,7 @@ export function problemText(problem: DictationProblem): string {
     case "microphone_off":
       return intl.formatMessage({
         id: "dictation_strip_microphone_off_error",
-        defaultMessage: "Microphone access is off for SurfSense.",
+        defaultMessage: "Microphone access is off for Notebook.",
       })
     case "no_microphone":
       return intl.formatMessage({
@@ -80,7 +80,7 @@ export function problemText(problem: DictationProblem): string {
       return intl.formatMessage({
         id: "dictation_strip_needs_secure_connection_error",
         defaultMessage:
-          "Your browser allows the microphone only over HTTPS, or on the computer running SurfSense.",
+          "Your browser allows the microphone only over HTTPS, or on the computer running Notebook.",
       })
     case "microphone_disconnected":
       return intl.formatMessage({

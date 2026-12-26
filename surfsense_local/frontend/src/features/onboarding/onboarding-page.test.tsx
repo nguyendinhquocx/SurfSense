@@ -44,7 +44,7 @@ const E5_INSTALLED = "hf--intfloat--multilingual-e5-small"
 /** The embedders the catalog lists: bge comes with the app, granite downloads. */
 function embedders() {
   const bge = row("onnxruntime", "BGE Small (English)", BGE, {
-    description: "Fast search in English. Comes with SurfSense.",
+    description: "Fast search in English. Comes with Notebook.",
     lead: { quantization: "F16", why: "installed" },
   })
   return [
@@ -243,7 +243,7 @@ function backend({
             lead: null,
           }),
           runnable: false,
-          not_runnable_reason: "This repo has no ONNX build SurfSense can run.",
+          not_runnable_reason: "This repo has no ONNX build Notebook can run.",
           builds: [],
         },
       })
@@ -904,7 +904,7 @@ describe("the embedding model step", () => {
       .getAllByRole("listitem")
       .find((item) => name.test(item.textContent ?? ""))
 
-  it("ends setup with the model SurfSense ships in use, and says the choice is fixed", async () => {
+  it("ends setup with the model Notebook ships in use, and says the choice is fixed", async () => {
     vi.stubGlobal("fetch", backend({ selections: { ...chatChosen } }))
     const user = userEvent.setup()
     render(<OnboardingPage onComplete={() => undefined} />)
@@ -912,7 +912,7 @@ describe("the embedding model step", () => {
     await toEmbeddingStep(user)
 
     expect(screen.getByText("Optional")).toBeTruthy()
-    await screen.findByText("Fast search in English. Comes with SurfSense.")
+    await screen.findByText("Fast search in English. Comes with Notebook.")
     const bge = listed(/BGE Small/)
     expect(bge).toBeTruthy()
     expect(within(bge!).getByRole("button", { name: "In use" })).toBeTruthy()
@@ -964,7 +964,7 @@ describe("the embedding model step", () => {
     expect(fetchMock.finished).toEqual([{ embedding_model: GRANITE }])
   })
 
-  it("deletes a downloaded model, and falls back to the one SurfSense ships", async () => {
+  it("deletes a downloaded model, and falls back to the one Notebook ships", async () => {
     const fetchMock = backend({ selections: { ...chatChosen } })
     vi.stubGlobal("fetch", fetchMock)
     const user = userEvent.setup()
@@ -1001,7 +1001,7 @@ describe("the embedding model step", () => {
     await expectReady("BGE Small (English)")
   })
 
-  it("finishing without touching the list keeps the model SurfSense ships", async () => {
+  it("finishing without touching the list keeps the model Notebook ships", async () => {
     const fetchMock = backend({ selections: { ...chatChosen } })
     vi.stubGlobal("fetch", fetchMock)
     const onComplete = vi.fn()
@@ -1016,7 +1016,7 @@ describe("the embedding model step", () => {
     expect(fetchMock.finished).toEqual([{ embedding_model: null }])
   })
 
-  it("skipping it finishes setup with the model SurfSense ships", async () => {
+  it("skipping it finishes setup with the model Notebook ships", async () => {
     const fetchMock = backend({ selections: { ...chatChosen } })
     vi.stubGlobal("fetch", fetchMock)
     const onComplete = vi.fn()
@@ -1064,7 +1064,7 @@ describe("the embedding model step", () => {
       await screen.findByRole("button", { name: new RegExp(`^Use ${E5}`) })
     )
     expect(listed(new RegExp(E5))?.textContent).toContain(
-      "Not tested by SurfSense"
+      "Not tested by Notebook"
     )
     await user.click(screen.getByRole("button", { name: "Finish" }))
 
@@ -1123,7 +1123,7 @@ describe("the embedding model step", () => {
     await user.click(await screen.findByText("someone/chat-model"))
 
     expect(
-      await screen.findByText("This repo has no ONNX build SurfSense can run.")
+      await screen.findByText("This repo has no ONNX build Notebook can run.")
     ).toBeTruthy()
     expect(
       screen.queryByRole("button", { name: /^Download someone\/chat-model/ })
@@ -1267,9 +1267,9 @@ describe("the privacy choices", () => {
     })
     expect(dialog.textContent).toContain("User-Agent")
     for (const header of [
-      "X-SurfSense-Version",
-      "X-SurfSense-Platform",
-      "X-SurfSense-OS",
+      "X-Notebook-Version",
+      "X-Notebook-Platform",
+      "X-Notebook-OS",
     ])
       expect(dialog.textContent).not.toContain(header)
   })

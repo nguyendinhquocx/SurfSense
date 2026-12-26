@@ -47,7 +47,7 @@ export const TEST_PACK: PackInfo = {
   id: "test-pack",
   version: "0.4.3",
   name: "Test pack",
-  publisher: "SurfSense",
+  publisher: "Notebook",
   access: "paid",
   unlocked: true,
   locked_reason: "",
@@ -228,8 +228,8 @@ export function runRead(overrides: Partial<JobRunRead> = {}): JobRunRead {
       checker: null,
       counts: { Yes: 20, No: 8, "N/A": 3, blank: 9, skipped: 2 },
       sheets: {
-        answers: "SurfSense answers",
-        exceptions: "SurfSense exceptions",
+        answers: "Notebook answers",
+        exceptions: "Notebook exceptions",
       },
     },
     open_suggestions: [

@@ -29,7 +29,7 @@ describe("UpdateSettings", () => {
     // Network promises github.com is not contacted until allowed, so the
     // first check asks rather than going ahead.
     const dialog = await screen.findByRole("alertdialog", {
-      name: "Allow SurfSense to check for updates?",
+      name: "Allow Notebook to check for updates?",
     })
     expect(bridge.calls).toEqual([])
     // An Electron main without the privacy bridge still reads GitHub's
@@ -58,7 +58,7 @@ describe("UpdateSettings", () => {
     bridge.push({ status: "checking" })
     expect(await screen.findByText("Checking…")).toBeTruthy()
     bridge.push({ status: "up-to-date" })
-    expect(await screen.findByText("SurfSense is up to date")).toBeTruthy()
+    expect(await screen.findByText("Notebook is up to date")).toBeTruthy()
     bridge.push({ status: "downloading", version: "1.0.1", percent: null })
     expect(await screen.findByText("Downloading 1.0.1…")).toBeTruthy()
     bridge.push({ status: "error", message: "net::ERR_INTERNET_DISCONNECTED" })
@@ -79,7 +79,7 @@ describe("UpdateSettings", () => {
     // and that quitting installs it too.
     expect(
       await screen.findByText(
-        "SurfSense 1.0.1 is ready. It installs when you restart or the next time you quit."
+        "Notebook 1.0.1 is ready. It installs when you restart or the next time you quit."
       )
     ).toBeTruthy()
     await user.click(

@@ -67,7 +67,7 @@ export function TitleBarUpdate() {
         aria-label={intl.formatMessage(
           {
             id: "updates_title_bar_downloading_aria",
-            defaultMessage: "Downloading SurfSense {version}",
+            defaultMessage: "Downloading Notebook {version}",
           },
           { version }
         )}
@@ -150,7 +150,7 @@ export function TitleBarUpdate() {
               })
             : intl.formatMessage({
                 id: "updates_title_bar_up_to_date_aria",
-                defaultMessage: "SurfSense is up to date",
+                defaultMessage: "Notebook is up to date",
               })
         }
         className={cn(QUIET_PILL, "w-auto bg-muted")}

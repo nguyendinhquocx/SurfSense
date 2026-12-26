@@ -60,13 +60,13 @@ afterEach(() => {
 })
 
 describe("the access gate in the Docker image", { tags: ["docker"] }, () => {
-  it("sets SurfSense up with one password, then opens the app", async () => {
+  it("sets Notebook up with one password, then opens the app", async () => {
     const { created } = serve(state({ password: false, source: null }), right)
     const user = userEvent.setup()
     render(<AccessGate>the app</AccessGate>)
 
     expect(
-      await screen.findByRole("heading", { name: "Set up SurfSense" })
+      await screen.findByRole("heading", { name: "Set up Notebook" })
     ).toBeTruthy()
     // One field: the eye shows what was typed, in place of typing it twice.
     expect(screen.queryByLabelText("Confirm password")).toBeNull()

@@ -52,7 +52,7 @@ describe("ReportIssueSettings", () => {
       new URL(bridge.openExternal.mock.calls[0][0]).searchParams.get("what") ??
       ""
     expect(what).toContain("Settings freezes")
-    expect(what).toContain("SurfSense 2.0.2")
+    expect(what).toContain("Notebook 2.0.2")
   })
 
   it("copies the system details on their own", async () => {

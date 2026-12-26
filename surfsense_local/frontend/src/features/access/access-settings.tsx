@@ -41,7 +41,7 @@ function refusal(result: PasswordResult): string {
   if (result === "set-by-setup") return lockedBySetup()
   return intl.formatMessage({
     id: "access_settings_failed_error",
-    defaultMessage: "SurfSense couldn’t save the password. Try again.",
+    defaultMessage: "Notebook couldn’t save the password. Try again.",
   })
 }
 
@@ -49,7 +49,7 @@ function lockedBySetup(): string {
   return intl.formatMessage({
     id: "access_settings_set_by_setup_body",
     defaultMessage:
-      "This password is set where SurfSense is installed. To change it, update SurfSense’s setup on that computer, then restart it.",
+      "This password is set where Notebook is installed. To change it, update Notebook’s setup on that computer, then restart it.",
   })
 }
 
@@ -197,7 +197,7 @@ export function AccessSettings() {
             {intl.formatMessage({
               id: "access_settings_sign_in_off_body",
               defaultMessage:
-                "Sign-in is turned off where SurfSense is installed. Anyone who can reach it can use it.",
+                "Sign-in is turned off where Notebook is installed. Anyone who can reach it can use it.",
             })}
           </LockedNote>
         ) : (

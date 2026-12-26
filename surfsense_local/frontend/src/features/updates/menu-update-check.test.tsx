@@ -32,7 +32,7 @@ function renderMenuCheck() {
 }
 
 const upToDate = () =>
-  screen.queryByRole("status", { name: "SurfSense is up to date" })
+  screen.queryByRole("status", { name: "Notebook is up to date" })
 const failed = () =>
   screen.queryByRole("status", { name: "Couldn’t check for updates" })
 
@@ -61,7 +61,7 @@ describe("Check for Updates… in the app menu", () => {
     await act(async () => bridge.checkFromMenu())
 
     await screen.findByRole("alertdialog", {
-      name: "Allow SurfSense to check for updates?",
+      name: "Allow Notebook to check for updates?",
     })
     expect(bridge.calls).toEqual([])
 

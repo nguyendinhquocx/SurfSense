@@ -9,7 +9,7 @@ export function updatesLockedText(state: PrivacyState): string | null {
       {
         id: "privacy_choices_updates_channel_locked_status",
         defaultMessage:
-          "Updates come from {channel, select, scoop {Scoop} aur {the AUR} snap {the Snap Store} flatpak {Flatpak} nix {Nix} apt {your apt repository} other {your package manager}}, so SurfSense doesn’t check for them itself.",
+          "Updates come from {channel, select, scoop {Scoop} aur {the AUR} snap {the Snap Store} flatpak {Flatpak} nix {Nix} apt {your apt repository} other {your package manager}}, so Notebook doesn’t check for them itself.",
       },
       { channel: state.updates.channel ?? "other" }
     )

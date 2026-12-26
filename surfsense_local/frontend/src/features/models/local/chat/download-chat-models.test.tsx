@@ -1065,7 +1065,7 @@ describe("model catalog", () => {
 
     expect(
       await screen.findByText(
-        "This gated repository requires Hugging Face authentication, which SurfSense does not support yet."
+        "This gated repository requires Hugging Face authentication, which Notebook does not support yet."
       )
     ).toBeTruthy()
     const download = screen.getByRole("button", {

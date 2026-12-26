@@ -17,7 +17,7 @@ export type Skipped = {
  * the file and loads it where it lies, with nothing downloaded.
  */
 export type Elsewhere = {
-  /** False where nothing outside SurfSense's folders can be read (Docker). */
+  /** False where nothing outside Notebook's folders can be read (Docker). */
   available: boolean
   /** Whether other apps' folders are looked in; added folders are either way. */
   look: boolean

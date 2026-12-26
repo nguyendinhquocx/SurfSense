@@ -73,7 +73,7 @@ export function FirstPartyEntryRow({
   )
 }
 
-/** SurfSense's own plugins, listed from the app with no network or consent until Connect. */
+/** Notebook's own plugins, listed from the app with no network or consent until Connect. */
 export function FirstPartyPlugins({
   onOpen,
 }: {
@@ -90,7 +90,7 @@ export function FirstPartyPlugins({
       <h3 id={titleId} className="text-sm font-medium">
         {intl.formatMessage({
           id: "plugins_first_party_title",
-          defaultMessage: "By SurfSense",
+          defaultMessage: "By Notebook",
         })}
       </h3>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">

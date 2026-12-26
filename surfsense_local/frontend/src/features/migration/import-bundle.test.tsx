@@ -84,7 +84,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe("importing a SurfSense cloud export", () => {
+describe("importing a Notebook cloud export", () => {
   it("turns the bundle's workspaces into the user's workspaces", async () => {
     const fetchMock = stubApi(
       Response.json(
@@ -104,7 +104,7 @@ describe("importing a SurfSense cloud export", () => {
       type: "application/zip",
     })
     await user.upload(
-      screen.getByLabelText("Import from SurfSense cloud"),
+      screen.getByLabelText("Import from Notebook cloud"),
       bundle
     )
 
@@ -123,7 +123,7 @@ describe("importing a SurfSense cloud export", () => {
   it("shows the server's reason when the bundle is refused", async () => {
     stubApi(
       Response.json(
-        { detail: "not a SurfSense export bundle: File is not a zip file" },
+        { detail: "not a Notebook export bundle: File is not a zip file" },
         { status: 422 }
       )
     )
@@ -131,13 +131,13 @@ describe("importing a SurfSense cloud export", () => {
     renderEmptyDashboard()
 
     await user.upload(
-      screen.getByLabelText("Import from SurfSense cloud"),
+      screen.getByLabelText("Import from Notebook cloud"),
       new File(["nope"], "broken.zip", { type: "application/zip" })
     )
 
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toBe(
-        "not a SurfSense export bundle: File is not a zip file"
+        "not a Notebook export bundle: File is not a zip file"
       )
     })
     expect(screen.getByRole("heading", { name: "No workspaces" })).toBeTruthy()
@@ -166,21 +166,21 @@ describe("importing a SurfSense cloud export", () => {
     )
 
     expect(
-      screen.getByRole("heading", { name: "Import from SurfSense cloud" })
+      screen.getByRole("heading", { name: "Import from Notebook cloud" })
     ).toBeTruthy()
     expect(
       screen.getByRole("button", {
-        name: "More about importing from SurfSense cloud",
+        name: "More about importing from Notebook cloud",
       })
     ).toBeTruthy()
     expect(screen.getByRole("button", { name: "Upload" })).toBeTruthy()
     // The hosted service and its export page are gone; only the upload stays.
     expect(
-      screen.queryByRole("link", { name: "Open SurfSense cloud" })
+      screen.queryByRole("link", { name: "Open Notebook cloud" })
     ).toBeNull()
 
     await user.upload(
-      screen.getByLabelText("Import from SurfSense cloud"),
+      screen.getByLabelText("Import from Notebook cloud"),
       new File(["zip"], "surfsense-export.zip", { type: "application/zip" })
     )
 

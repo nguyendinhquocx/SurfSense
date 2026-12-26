@@ -28,10 +28,10 @@ import {
 const TAGS = "utm_source=desktop&utm_medium=app"
 
 const WAITING =
-  "A run of Security questionnaire was under way, so any newer version waits. SurfSense checks again once the run ends."
+  "A run of Security questionnaire was under way, so any newer version waits. Notebook checks again once the run ends."
 
 const WAITING_ON_ITS_PACK =
-  "Security questionnaire comes in the same pack as a job whose run was under way, so it waits. SurfSense tries again once the run ends."
+  "Security questionnaire comes in the same pack as a job whose run was under way, so it waits. Notebook tries again once the run ends."
 
 function downloaded(
   outcome: PackDownload["outcomes"][number]["outcome"],
@@ -94,7 +94,7 @@ describe("jobs dialog", () => {
 
     expect(
       screen.getAllByText(
-        "Jobs come with a SurfSense Business license. Try it free for 14 days."
+        "Jobs come with a Notebook Business license. Try it free for 14 days."
       )
     ).toHaveLength(1)
     expect(
@@ -115,7 +115,7 @@ describe("jobs dialog", () => {
 
     expect(
       offer.getByText(
-        "Jobs come with a SurfSense Business license. Try it free for 14 days."
+        "Jobs come with a Notebook Business license. Try it free for 14 days."
       )
     ).toBeTruthy()
     await user.click(offer.getByRole("link", { name: "Start 14-day trial" }))
@@ -245,7 +245,7 @@ describe("jobs dialog", () => {
 
     expect(
       offer.getByText(
-        "This computer’s clock is behind the last time SurfSense ran. Set the clock right to run the job marked Locked."
+        "This computer’s clock is behind the last time Notebook ran. Set the clock right to run the job marked Locked."
       )
     ).toBeTruthy()
     expect(offer.queryAllByRole("button")).toHaveLength(0)
@@ -297,7 +297,7 @@ describe("jobs dialog", () => {
 
     expect(
       await screen.findByText(
-        "No internet on this computer? Ask SurfSense support for the job pack file, then import it."
+        "No internet on this computer? Ask Notebook support for the job pack file, then import it."
       )
     ).toBeTruthy()
     await user.click(screen.getByRole("link", { name: "Contact support" }))
@@ -324,7 +324,7 @@ describe("jobs dialog", () => {
     await user.click(within(question).getByRole("button", { name: "Cancel" }))
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "SurfSense didn’t contact its license server, api.surfsense.com. Try again and choose Allow, or allow it in Settings › Network."
+      "Notebook didn’t contact its license server, api.surfsense.com. Try again and choose Allow, or allow it in Settings › Network."
     )
     expect(posted(calls, "/job-packs/download")).toHaveLength(1)
     expect(calls.some((call) => call.path === "/egress")).toBe(false)
@@ -345,7 +345,7 @@ describe("jobs dialog", () => {
     )
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Security questionnaire needs a newer version of SurfSense. Update the app, then download it again."
+      "Security questionnaire needs a newer version of Notebook. Update the app, then download it again."
     )
     // Still offered, to try again once the app is updated.
     expect(
@@ -495,12 +495,12 @@ describe("jobs dialog", () => {
     [
       "the job comes only in a pack with a job the license lacks",
       packOutcome("pack_not_covered", { detail: "pack_not_covered" }),
-      "Security questionnaire comes only in a pack with a job your license doesn’t include, so SurfSense’s license server sent nothing. Contact SurfSense support.",
+      "Security questionnaire comes only in a pack with a job your license doesn’t include, so Notebook’s license server sent nothing. Contact Notebook support.",
     ],
     [
       "the pack sent holds a job this computer’s license file lacks",
       packOutcome("license_outdated", { detail: "PACK_NOT_INCLUDED" }),
-      "Your license has changed on SurfSense’s license server. Check for renewal in Settings › License, then download Security questionnaire again.",
+      "Your license has changed on Notebook’s license server. Check for renewal in Settings › License, then download Security questionnaire again.",
     ],
   ])("says what to do on the row when %s", async (_, outcome, said) => {
     stubJobsApi({
@@ -570,7 +570,7 @@ describe("jobs dialog", () => {
       })
     )
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "SurfSense’s license server couldn’t send Security questionnaire. Try again later."
+      "Notebook’s license server couldn’t send Security questionnaire. Try again later."
     )
     // What the row says to do on a computer without internet.
     await user.upload(screen.getByLabelText("Choose a job pack file"), zip())
@@ -595,7 +595,7 @@ describe("jobs dialog", () => {
     )
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "This job pack was changed after SurfSense signed it, or SurfSense didn’t sign it, so it can’t be used."
+      "This job pack was changed after Notebook signed it, or Notebook didn’t sign it, so it can’t be used."
     )
   })
 

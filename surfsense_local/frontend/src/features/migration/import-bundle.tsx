@@ -51,7 +51,7 @@ export function ImportBundleButton({
         className="sr-only"
         aria-label={intl.formatMessage({
           id: "migration_import_file_aria",
-          defaultMessage: "Import from SurfSense cloud",
+          defaultMessage: "Import from Notebook cloud",
         })}
         disabled={isImporting}
         onChange={importSelected}

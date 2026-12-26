@@ -103,7 +103,7 @@ function AllowRegistryHost({
           {
             id: "plugins_registry_host_body",
             defaultMessage:
-              "SurfSense fetches the list of third-party plugins from {host}.",
+              "Notebook fetches the list of third-party plugins from {host}.",
           },
           { host }
         )}

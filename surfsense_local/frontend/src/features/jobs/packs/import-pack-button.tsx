@@ -54,7 +54,7 @@ function installedToast(added: PackInfo | undefined) {
   )
 }
 
-/** A job pack's .zip from SurfSense support, for a computer that cannot
+/** A job pack's .zip from Notebook support, for a computer that cannot
  *  reach the license server. Only a pack SurfSense signed installs. */
 export function ImportPackButton({
   disabled = false,

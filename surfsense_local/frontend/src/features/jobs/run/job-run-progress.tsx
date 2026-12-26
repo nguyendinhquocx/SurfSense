@@ -206,7 +206,7 @@ function Going({
         {intl.formatMessage({
           id: "jobs_progress_close_body",
           defaultMessage:
-            "You can close Jobs and keep working. Keep SurfSense open until the run is done: quitting stops it.",
+            "You can close Jobs and keep working. Keep Notebook open until the run is done: quitting stops it.",
         })}
       </p>
       <Button
@@ -254,7 +254,7 @@ function Done({
             {
               id: "jobs_progress_done_body",
               defaultMessage:
-                "SurfSense answered {answered, plural, one {# question} other {# questions}} of {questions, number} with {model}.",
+                "Notebook answered {answered, plural, one {# question} other {# questions}} of {questions, number} with {model}.",
             },
             {
               answered: tally.answered,

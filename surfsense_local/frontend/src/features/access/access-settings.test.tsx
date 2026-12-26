@@ -102,7 +102,7 @@ describe("Settings › Access in the Docker image", { tags: ["docker"] }, () => 
 
     expect(
       await screen.findByText(
-        "This password is set where SurfSense is installed. To change it, update SurfSense’s setup on that computer, then restart it."
+        "This password is set where Notebook is installed. To change it, update Notebook’s setup on that computer, then restart it."
       )
     ).toBeTruthy()
     expect(screen.queryByLabelText("New password")).toBeNull()
@@ -117,7 +117,7 @@ describe("Settings › Access in the Docker image", { tags: ["docker"] }, () => 
 
     expect(
       await screen.findByText(
-        "Sign-in is turned off where SurfSense is installed. Anyone who can reach it can use it."
+        "Sign-in is turned off where Notebook is installed. Anyone who can reach it can use it."
       )
     ).toBeTruthy()
     expect(screen.queryByLabelText("New password")).toBeNull()

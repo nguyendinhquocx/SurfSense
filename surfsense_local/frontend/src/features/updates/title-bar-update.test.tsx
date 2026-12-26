@@ -60,13 +60,13 @@ describe("the title bar's update pill", () => {
     act(() => bridge.push({ status: "checking" }))
     act(() => bridge.push({ status: "up-to-date" }))
 
-    const pill = screen.getByRole("status", { name: "SurfSense is up to date" })
+    const pill = screen.getByRole("status", { name: "Notebook is up to date" })
     expect(pill.textContent).toBe("Up to date")
     expect(toast.success).not.toHaveBeenCalled()
   })
 
   it.each([
-    { result: { status: "up-to-date" }, says: "SurfSense is up to date" },
+    { result: { status: "up-to-date" }, says: "Notebook is up to date" },
     {
       result: { status: "error", message: "net::ERR_INTERNET_DISCONNECTED" },
       says: "Couldn’t check for updates",
@@ -173,7 +173,7 @@ describe("the title bar's update pill", () => {
       bridge.push({ status: "up-to-date" })
     })
 
-    expect(screen.getByRole("status", { name: "SurfSense is up to date" }))
+    expect(screen.getByRole("status", { name: "Notebook is up to date" }))
   })
 
   it("reports one result once, when the menu checks too", async () => {
@@ -196,7 +196,7 @@ describe("the title bar's update pill", () => {
     act(() => bridge.push({ status: "up-to-date" }))
 
     expect(
-      screen.getAllByRole("status", { name: "SurfSense is up to date" })
+      screen.getAllByRole("status", { name: "Notebook is up to date" })
     ).toHaveLength(1)
   })
 
@@ -226,7 +226,7 @@ describe("the title bar's update pill", () => {
     bridge.push({ status: "downloading", version: "1.0.1", percent: 64 })
 
     const progress = await screen.findByRole("progressbar", {
-      name: "Downloading SurfSense 1.0.1",
+      name: "Downloading Notebook 1.0.1",
     })
     expect(progress.getAttribute("aria-valuenow")).toBe("64")
     expect(progress.textContent).toContain("Downloading 64%")
@@ -240,7 +240,7 @@ describe("the title bar's update pill", () => {
     bridge.push({ status: "downloading", version: "1.0.1", percent: null })
 
     const progress = await screen.findByRole("progressbar", {
-      name: "Downloading SurfSense 1.0.1",
+      name: "Downloading Notebook 1.0.1",
     })
     expect(progress.hasAttribute("aria-valuenow")).toBe(false)
     expect(progress.textContent).toContain("Downloading…")

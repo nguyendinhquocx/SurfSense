@@ -399,7 +399,7 @@ export function ChatComposer({
               intl.formatMessage({
                 id: "chat_composer_disclaimer_body",
                 defaultMessage:
-                  "SurfSense can make mistakes. Check important answers.",
+                  "Notebook can make mistakes. Check important answers.",
               })
             ) : (
               intl.formatMessage({

@@ -48,7 +48,7 @@ export function agenticReasonText(reason: CapabilityReason) {
     {
       id: "chat_mode_agentic_reason_body",
       defaultMessage:
-        "{code, select, measured_pass {Passed {passed, number} of {counted, number} Agentic tests.} measured_near {Passed {passed, number} of {counted, number} Agentic tests. It may need a nudge, such as asking it to check each page.} measured_below {Passed {passed, number} of {counted, number} Agentic tests, so it may stop early or make mistakes.} assumed {Not tested yet: SurfSense expects this flagship model to do well.} local_copy {Passed on its full-size version. A local copy may do worse.} other {Not tested with this model yet, so it may stop early or make mistakes.}}",
+        "{code, select, measured_pass {Passed {passed, number} of {counted, number} Agentic tests.} measured_near {Passed {passed, number} of {counted, number} Agentic tests. It may need a nudge, such as asking it to check each page.} measured_below {Passed {passed, number} of {counted, number} Agentic tests, so it may stop early or make mistakes.} assumed {Not tested yet: Notebook expects this flagship model to do well.} local_copy {Passed on its full-size version. A local copy may do worse.} other {Not tested with this model yet, so it may stop early or make mistakes.}}",
     },
     {
       code: reason.code,

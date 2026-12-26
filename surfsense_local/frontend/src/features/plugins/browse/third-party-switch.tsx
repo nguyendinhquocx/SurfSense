@@ -51,7 +51,7 @@ export function ThirdPartySwitch({
               {intl.formatMessage({
                 id: "plugins_third_party_dialog_body",
                 defaultMessage:
-                  "Other people run these servers. What the agent sends a tool goes to its publisher, and SurfSense doesn’t review changes to their servers. You still choose each tool, and tools that can make changes ask first.",
+                  "Other people run these servers. What the agent sends a tool goes to its publisher, and Notebook doesn’t review changes to their servers. You still choose each tool, and tools that can make changes ask first.",
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>

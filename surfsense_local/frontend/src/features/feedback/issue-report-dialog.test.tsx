@@ -196,7 +196,7 @@ describe("issue report", () => {
       ""
     expect(what).toContain("Chat never answers")
     expect(what).toContain(`Error: ${ERROR}`)
-    expect(what).toContain("SurfSense 2.0.2")
+    expect(what).toContain("Notebook 2.0.2")
     expect(writeText).toHaveBeenCalledExactlyOnceWith(LOG.join("\n"))
   })
 

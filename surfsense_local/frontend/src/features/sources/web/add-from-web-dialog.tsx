@@ -395,7 +395,7 @@ function problemText(problem: WebProblem): string {
       {
         id: "sources_web_search_unreachable_error",
         defaultMessage:
-          "SurfSense couldn’t reach the search server at {host}. Check your connection, or choose another server in Settings › Network.",
+          "Notebook couldn’t reach the search server at {host}. Check your connection, or choose another server in Settings › Network.",
       },
       { host: problem.host }
     )

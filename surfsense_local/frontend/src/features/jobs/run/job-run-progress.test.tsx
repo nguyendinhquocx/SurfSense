@@ -131,7 +131,7 @@ describe("job run progress", () => {
     ).toBeTruthy()
     expect(
       screen.getByText(
-        "You can close Jobs and keep working. Keep SurfSense open until the run is done: quitting stops it."
+        "You can close Jobs and keep working. Keep Notebook open until the run is done: quitting stops it."
       )
     ).toBeTruthy()
   })
@@ -256,7 +256,7 @@ describe("job run progress", () => {
     expect(await screen.findByRole("heading", { name: "Done" })).toBeTruthy()
     expect(
       await screen.findByText(
-        "SurfSense answered 31 questions of 40 with Qwen3 4B."
+        "Notebook answered 31 questions of 40 with Qwen3 4B."
       )
     ).toBeTruthy()
     expect(screen.getByText("Each answer was checked again by m.")).toBeTruthy()
@@ -267,7 +267,7 @@ describe("job run progress", () => {
     ).toEqual(["Yes 20", "No 8", "N/A 3"])
     expect(
       screen.getByText(
-        "6 questions need a person: see the sheet “SurfSense exceptions”."
+        "6 questions need a person: see the sheet “Notebook exceptions”."
       )
     ).toBeTruthy()
     expect(
@@ -282,7 +282,7 @@ describe("job run progress", () => {
     ).toBeTruthy()
     expect(
       screen.getByText(
-        "Before you send the copy, check the sheets “SurfSense answers” and “SurfSense exceptions”, and delete them if the recipient shouldn’t see them."
+        "Before you send the copy, check the sheets “Notebook answers” and “Notebook exceptions”, and delete them if the recipient shouldn’t see them."
       )
     ).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "Open in Studio" }))
@@ -344,7 +344,7 @@ describe("job run progress", () => {
         status: "failed",
         running: false,
         error:
-          "SurfSense found no questions in this workbook. It needs a column of questions and a column for answers, or answer dropdowns.",
+          "Notebook found no questions in this workbook. It needs a column of questions and a column for answers, or answer dropdowns.",
       }),
       { "POST /artifacts/41/regenerate": {} }
     )
@@ -358,7 +358,7 @@ describe("job run progress", () => {
       screen.getByText("It didn’t finish, so no answers were written.")
     ).toBeTruthy()
     expect(
-      screen.getByText(/^SurfSense found no questions in this workbook\./)
+      screen.getByText(/^Notebook found no questions in this workbook\./)
     ).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "Run again" }))
     await waitFor(() =>

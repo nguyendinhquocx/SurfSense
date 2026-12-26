@@ -13,7 +13,7 @@ export function ResourceSettings() {
       description={intl.formatMessage({
         id: "resources_settings_body",
         defaultMessage:
-          "See how much of this computer SurfSense and other apps are using.",
+          "See how much of this computer Notebook and other apps are using.",
       })}
     >
       <LiveResourceUsage />

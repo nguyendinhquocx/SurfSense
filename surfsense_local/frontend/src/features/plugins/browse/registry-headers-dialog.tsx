@@ -143,7 +143,7 @@ export function RegistryHeadersDialog({
             {intl.formatMessage({
               id: "plugins_registry_headers_body",
               defaultMessage:
-                "This plugin needs a key from its publisher. SurfSense tries it before saving it.",
+                "This plugin needs a key from its publisher. Notebook tries it before saving it.",
             })}
           </DialogDescription>
         </DialogHeader>

@@ -26,7 +26,7 @@ import { readStartupLayout } from "@/features/startup/startup-layout"
 import { boxText, render } from "@/test-utils"
 import { AppBootstrap } from "./app-bootstrap"
 
-const STARTING = { name: "Starting SurfSense" }
+const STARTING = { name: "Starting Notebook" }
 
 function onDatabase(identity: string) {
   window.surfsense = {
@@ -171,7 +171,7 @@ describe("startup screen", () => {
     renderApp()
 
     expect(startupScreen().getAttribute("aria-busy")).toBe("true")
-    expect(screen.getByRole("status").textContent).toBe("Starting SurfSense")
+    expect(screen.getByRole("status").textContent).toBe("Starting Notebook")
   })
 
   it("is blank until onboarding has been seen done on this database", () => {
@@ -199,7 +199,7 @@ describe("startup screen", () => {
 
     const frame = startupScreen()
     expect(
-      within(frame).getByRole("heading", { name: "SurfSense" })
+      within(frame).getByRole("heading", { name: "Notebook" })
     ).toBeTruthy()
     expect(within(frame).getByRole("heading", { name: "Studio" })).toBeTruthy()
     expect(within(frame).queryAllByRole("button")).toEqual([])

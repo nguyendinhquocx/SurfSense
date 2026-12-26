@@ -12,7 +12,7 @@ import { PluginPublicPage } from "../public-page/plugin-public-page"
 import { FirstPartyPlugins } from "./first-party-plugins"
 import { ThirdPartyPlugins } from "./third-party-plugins"
 
-/** Plugins to connect: SurfSense's own first, then the registry's; each opens its public page. */
+/** Plugins to connect: Notebook's own first, then the registry's; each opens its public page. */
 export function BrowsePlugins() {
   const [opened, setOpened] = useState<ListedEntry | null>(null)
   const fromRegistry = opened !== null && isRegistryEntry(opened)

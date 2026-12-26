@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 import { firstPartyIconUrl, registryIconUrl } from "./api"
 
-/** The icon beside the plugin's list, SurfSense's or the registry's, or the name's first letter when there is none or it fails to load. */
+/** The icon beside the plugin's list, Notebook's or the registry's, or the name's first letter when there is none or it fails to load. */
 export function PluginIcon({
   id,
   name,
@@ -15,7 +15,7 @@ export function PluginIcon({
   id: string
   name: string
   hasIcon: boolean
-  /** One of SurfSense's own plugins, whose icon is served from its list. */
+  /** One of Notebook's own plugins, whose icon is served from its list. */
   firstParty?: boolean
   className?: string
 }) {

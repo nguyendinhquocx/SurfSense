@@ -247,7 +247,7 @@ describe("app bootstrap", () => {
       expect(
         within(notice).getByRole("button", { name: "Open settings" })
       ).toBeTruthy()
-      expect(screen.queryByText("SurfSense could not start")).toBeNull()
+      expect(screen.queryByText("Notebook could not start")).toBeNull()
     },
     15_000
   )

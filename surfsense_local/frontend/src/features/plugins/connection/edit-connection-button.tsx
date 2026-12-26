@@ -161,7 +161,7 @@ export function EditConnectionDialog({
             {intl.formatMessage({
               id: "plugins_connection_body",
               defaultMessage:
-                "Enter the key again; a saved one is never shown. SurfSense tries it before saving, and your tool settings stay.",
+                "Enter the key again; a saved one is never shown. Notebook tries it before saving, and your tool settings stay.",
             })}
           </DialogDescription>
         </DialogHeader>

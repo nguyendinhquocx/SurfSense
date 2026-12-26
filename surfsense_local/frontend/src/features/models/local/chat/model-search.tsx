@@ -129,7 +129,7 @@ function RepoBuilds({
         {notRunnableReason(row) ??
           intl.formatMessage({
             id: "models_search_builds_empty",
-            defaultMessage: "This repo has no build SurfSense can run.",
+            defaultMessage: "This repo has no build Notebook can run.",
           })}
       </p>
     )
@@ -142,7 +142,7 @@ function RepoBuilds({
           {intl.formatMessage({
             id: "models_search_builds_gated_body",
             defaultMessage:
-              "This gated repository requires Hugging Face authentication, which SurfSense does not support yet.",
+              "This gated repository requires Hugging Face authentication, which Notebook does not support yet.",
           })}
         </p>
       ) : null}

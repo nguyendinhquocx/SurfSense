@@ -73,7 +73,7 @@ export function ExternalLinkDialog({
             {intl.formatMessage({
               id: "external_links_dialog_body",
               defaultMessage:
-                "It opens in your browser, outside SurfSense. Check the address first.",
+                "It opens in your browser, outside Notebook. Check the address first.",
             })}
           </DialogDescription>
         </DialogHeader>

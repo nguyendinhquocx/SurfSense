@@ -8,7 +8,7 @@ function label({ title, reason }: UnavailablePlugin) {
     return intl.formatMessage(
       {
         id: "agent_plugin_license_label",
-        defaultMessage: "{plugin} needs a SurfSense license",
+        defaultMessage: "{plugin} needs a Notebook license",
       },
       { plugin: title }
     )

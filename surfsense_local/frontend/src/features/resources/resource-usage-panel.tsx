@@ -45,7 +45,7 @@ export function ResourceUsagePanel({
             })}
             body={intl.formatMessage({
               id: "resources_breakdown_body",
-              defaultMessage: "What each part of SurfSense is using right now.",
+              defaultMessage: "What each part of Notebook is using right now.",
             })}
           >
             <EngineBreakdown usage={usage} />
@@ -106,7 +106,7 @@ function Legend() {
     <div className="flex shrink-0 items-center gap-4 text-muted-foreground">
       <span className="flex items-center gap-2">
         <span aria-hidden className="size-2 rounded-full bg-chart-1" />
-        SurfSense
+        Notebook
       </span>
       <span className="flex items-center gap-2">
         <span aria-hidden className="size-2 rounded-full bg-chart-3" />

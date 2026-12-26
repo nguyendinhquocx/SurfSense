@@ -479,7 +479,7 @@ describe("an agent thread", () => {
 
     expect(await screen.findByText("Couldn’t reach Notion")).toBeTruthy()
     expect(screen.getByText("Sign in to Linear again")).toBeTruthy()
-    expect(screen.getByText("Amazon needs a SurfSense license")).toBeTruthy()
+    expect(screen.getByText("Amazon needs a Notebook license")).toBeTruthy()
   })
 
   it("adds a plugin refused mid-turn for more access to the ones named before", async () => {
@@ -682,7 +682,7 @@ describe("an agent thread", () => {
     ).toBeGreaterThan(0)
   })
 
-  it("names SurfSense's own tools in words, not by their tool names", async () => {
+  it("names Notebook's own tools in words, not by their tool names", async () => {
     backend({
       stored: [
         {

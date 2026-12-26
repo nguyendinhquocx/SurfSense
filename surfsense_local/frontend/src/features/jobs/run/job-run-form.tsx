@@ -67,7 +67,7 @@ export function JobRunForm({
           body: intl.formatMessage({
             id: "jobs_run_workbook_body",
             defaultMessage:
-              "The questionnaire you received, as an Excel file (.xlsx). Each run fills in one workbook: SurfSense fills in a copy and leaves your file as it is.",
+              "The questionnaire you received, as an Excel file (.xlsx). Each run fills in one workbook: Notebook fills in a copy and leaves your file as it is.",
           }),
           addAnother: intl.formatMessage({
             id: "jobs_run_workbook_add_another_button",

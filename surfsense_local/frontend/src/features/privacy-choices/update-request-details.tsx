@@ -13,25 +13,25 @@ function headerRows(mirror: boolean) {
       name: "User-Agent",
       value: intl.formatMessage({
         id: "privacy_choices_update_user_agent_header_body",
-        defaultMessage: "Always SurfSense, with no version",
+        defaultMessage: "Always Notebook, with no version",
       }),
     },
     {
-      name: "X-SurfSense-Version",
+      name: "X-Notebook-Version",
       value: intl.formatMessage({
         id: "privacy_choices_update_version_header_body",
         defaultMessage: "This app’s version, such as 2.2.4",
       }),
     },
     {
-      name: "X-SurfSense-Platform",
+      name: "X-Notebook-Platform",
       value: intl.formatMessage({
         id: "privacy_choices_update_platform_header_body",
         defaultMessage: "The system and processor, such as win32-x64",
       }),
     },
     {
-      name: "X-SurfSense-OS",
+      name: "X-Notebook-OS",
       value: intl.formatMessage({
         id: "privacy_choices_update_os_header_body",
         defaultMessage: "The system’s version, such as windows-11 or macos-15",
@@ -73,7 +73,7 @@ export function UpdateRequestDetails({ state }: { state: PrivacyState }) {
             {
               id: "privacy_choices_update_mirror_body",
               defaultMessage:
-                "{host} is the update server your organization set. SurfSense asks nowhere else.",
+                "{host} is the update server your organization set. Notebook asks nowhere else.",
             },
             { host }
           )}
@@ -113,7 +113,7 @@ export function UpdateRequestDetails({ state }: { state: PrivacyState }) {
             {intl.formatMessage({
               id: "privacy_choices_update_no_request_empty",
               defaultMessage:
-                "No check since SurfSense started. A check sends these headers and no others:",
+                "No check since Notebook started. A check sends these headers and no others:",
             })}
           </p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">

@@ -99,7 +99,7 @@ export function PrivacyStep({
           {intl.formatMessage({
             id: "onboarding_privacy_body",
             defaultMessage:
-              "Choose whether SurfSense may do each of these. Nothing is sent until you choose, and you can change both later in Settings.",
+              "Choose whether Notebook may do each of these. Nothing is sent until you choose, and you can change both later in Settings.",
           })}
         </CardDescription>
       </CardHeader>

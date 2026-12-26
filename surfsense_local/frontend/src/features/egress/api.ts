@@ -84,7 +84,7 @@ export function describeDestination(
       intl.formatMessage(
         {
           id: "egress_prompt_also_allows_body",
-          defaultMessage: "Allowing also lets SurfSense reach {hosts}.",
+          defaultMessage: "Allowing also lets Notebook reach {hosts}.",
         },
         { hosts: intl.formatList(also, { type: "conjunction" }) }
       )
@@ -108,7 +108,7 @@ export function describeDestination(
         {
           id: "egress_plugin_license_body",
           defaultMessage:
-            "For SurfSense’s paid plugins, {host} also gets your license key, so the service can check it.",
+            "For Notebook’s paid plugins, {host} also gets your license key, so the service can check it.",
         },
         { host: SURFSENSE_PLUGIN_HOST }
       )
@@ -154,7 +154,7 @@ function describeClaudePlan(hosts: string[]): DestinationCopy {
     body: intl.formatMessage({
       id: "egress_claude_prompt_body",
       defaultMessage:
-        "Claude Code reaches only the hosts you allow, through SurfSense. Turn each off in Settings › Network.",
+        "Claude Code reaches only the hosts you allow, through Notebook. Turn each off in Settings › Network.",
     }),
     details,
   }
@@ -168,7 +168,7 @@ function updatesBody(host: string, purpose?: string) {
       {
         id: "egress_app_updates_mirror_prompt_body",
         defaultMessage:
-          "Once a day, SurfSense asks {host}, the update server your organization set, whether a newer version exists. The request sends your IP address, the app’s name and version, your operating system and its architecture, and no ID. A newer version downloads from {host} and installs when you restart from the prompt or the next time you quit. Allowing also turns on the daily check, which you can switch off in Settings › Network.",
+          "Once a day, Notebook asks {host}, the update server your organization set, whether a newer version exists. The request sends your IP address, the app’s name and version, your operating system and its architecture, and no ID. A newer version downloads from {host} and installs when you restart from the prompt or the next time you quit. Allowing also turns on the daily check, which you can switch off in Settings › Network.",
       },
       { host }
     )
@@ -185,7 +185,7 @@ function updatesBody(host: string, purpose?: string) {
     {
       id: "egress_app_updates_prompt_body",
       defaultMessage:
-        "Once a day, SurfSense asks {host} whether a newer version exists. The request sends only your IP address, the app’s name and your operating system, and no ID. A newer version downloads from {host}, whose download host, githubusercontent.com, also sees your IP address. It installs when you restart from the prompt or the next time you quit. Allowing also turns on the daily check, which you can switch off in Settings › Network.",
+        "Once a day, Notebook asks {host} whether a newer version exists. The request sends only your IP address, the app’s name and your operating system, and no ID. A newer version downloads from {host}, whose download host, githubusercontent.com, also sees your IP address. It installs when you restart from the prompt or the next time you quit. Allowing also turns on the daily check, which you can switch off in Settings › Network.",
     },
     { host }
   )
@@ -206,7 +206,7 @@ function licenseServerTitle(purpose?: string) {
     })
   return intl.formatMessage({
     id: "egress_license_server_prompt_title",
-    defaultMessage: "Allow reaching SurfSense’s license server?",
+    defaultMessage: "Allow reaching Notebook’s license server?",
   })
 }
 
@@ -219,7 +219,7 @@ function describeOne(destination: string, host: string, purpose?: string) {
       }),
       title: intl.formatMessage({
         id: "egress_app_updates_prompt_title",
-        defaultMessage: "Allow SurfSense to check for updates?",
+        defaultMessage: "Allow Notebook to check for updates?",
       }),
       body: updatesBody(host, purpose),
     }
@@ -240,7 +240,7 @@ function describeOne(destination: string, host: string, purpose?: string) {
         {
           id: "egress_web_page_prompt_body",
           defaultMessage:
-            "SurfSense reads pages and videos from {host} on your own connection, as your browser would, when you add one from the web or the agent reads one. The site gets the page’s address and your IP address. An address the agent chooses can carry words from your chats or files, such as a search term, but nothing else from them is sent. You can turn this off any time in Settings › Network.",
+            "Notebook reads pages and videos from {host} on your own connection, as your browser would, when you add one from the web or the agent reads one. The site gets the page’s address and your IP address. An address the agent chooses can carry words from your chats or files, such as a search term, but nothing else from them is sent. You can turn this off any time in Settings › Network.",
         },
         { host }
       ),
@@ -285,7 +285,7 @@ function describeOne(destination: string, host: string, purpose?: string) {
         {
           id: "egress_office_download_prompt_body",
           defaultMessage:
-            "Turning on Office support downloads LibreOffice from {host}. SurfSense sends your IP address and the file’s name, nothing else.",
+            "Turning on Office support downloads LibreOffice from {host}. Notebook sends your IP address and the file’s name, nothing else.",
         },
         { host }
       ),
@@ -306,7 +306,7 @@ function describeOne(destination: string, host: string, purpose?: string) {
         {
           id: "egress_web_search_prompt_body",
           defaultMessage:
-            "SurfSense sends what you search for to {host}, a SearXNG server that asks search engines for you. It gets your search and your IP address. A search the agent writes can carry words from your chats or files, but nothing else from them is sent. You can choose another server, or turn this off, in Settings › Network.",
+            "Notebook sends what you search for to {host}, a SearXNG server that asks search engines for you. It gets your search and your IP address. A search the agent writes can carry words from your chats or files, but nothing else from them is sent. You can choose another server, or turn this off, in Settings › Network.",
         },
         { host }
       ),
@@ -325,7 +325,7 @@ function describeOne(destination: string, host: string, purpose?: string) {
         {
           id: "egress_plugin_registry_prompt_body",
           defaultMessage:
-            "SurfSense fetches the list of third-party plugins from {host}, sending your IP address and nothing else. SurfSense’s own plugins run on the same host, so this also lets you connect them. Using them sends {host} what each tool needs and, for the paid ones, your license key so the service can check it. You can turn this off any time in Settings › Network.",
+            "Notebook fetches the list of third-party plugins from {host}, sending your IP address and nothing else. Notebook’s own plugins run on the same host, so this also lets you connect them. Using them sends {host} what each tool needs and, for the paid ones, your license key so the service can check it. You can turn this off any time in Settings › Network.",
         },
         { host }
       ),
@@ -350,7 +350,7 @@ function describeOne(destination: string, host: string, purpose?: string) {
         {
           id: "egress_license_server_prompt_body",
           defaultMessage:
-            "SurfSense asks {host}, its license server, for your license’s latest file and for the jobs your license includes, sending your license key and your IP address. A job download also sends the job’s code, the version you already have and the kinds of job this version of SurfSense can run. Allowing also lets SurfSense check on its own when it starts and once a day: for a renewal, from 30 days before a Business license ends until 30 days after, and for newer versions of your jobs, while a license with jobs is active. A check for a job that comes during a run of it is made again once the run ends. You can turn this off any time in Settings › Network.",
+            "Notebook asks {host}, its license server, for your license’s latest file and for the jobs your license includes, sending your license key and your IP address. A job download also sends the job’s code, the version you already have and the kinds of job this version of Notebook can run. Allowing also lets Notebook check on its own when it starts and once a day: for a renewal, from 30 days before a Business license ends until 30 days after, and for newer versions of your jobs, while a license with jobs is active. A check for a job that comes during a run of it is made again once the run ends. You can turn this off any time in Settings › Network.",
         },
         { host }
       ),
@@ -371,7 +371,7 @@ function describeOne(destination: string, host: string, purpose?: string) {
         {
           id: "egress_plugin_prompt_body",
           defaultMessage:
-            "{host} runs a plugin’s server. SurfSense contacts it to list its tools, and the agent sends it what a tool you allow needs, along with your IP address. You can turn this off any time in Settings › Network.",
+            "{host} runs a plugin’s server. Notebook contacts it to list its tools, and the agent sends it what a tool you allow needs, along with your IP address. You can turn this off any time in Settings › Network.",
         },
         { host }
       ),

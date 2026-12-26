@@ -34,7 +34,7 @@ export function EmbeddingSettings() {
             <p className="text-sm text-muted-foreground">
               {intl.formatMessage({
                 id: "embedding_settings_untested_body",
-                defaultMessage: "Not tested by SurfSense",
+                defaultMessage: "Not tested by Notebook",
               })}
             </p>
           ) : null}

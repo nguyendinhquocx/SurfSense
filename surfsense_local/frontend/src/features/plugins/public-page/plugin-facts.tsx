@@ -14,7 +14,7 @@ function signInLabel(signIn: SignIn, plugin: string) {
     case "license":
       return intl.formatMessage({
         id: "plugins_page_sign_in_license_label",
-        defaultMessage: "SurfSense license",
+        defaultMessage: "Notebook license",
       })
     case "token":
       return intl.formatMessage({
@@ -68,7 +68,7 @@ export function PluginFacts({ entry }: { entry: ListedEntry }) {
         })}
       >
         {/* A product name, never translated. */}
-        {isRegistryEntry(entry) ? entry.author : "SurfSense"}
+        {isRegistryEntry(entry) ? entry.author : "Notebook"}
       </Fact>
       <Fact
         term={intl.formatMessage({

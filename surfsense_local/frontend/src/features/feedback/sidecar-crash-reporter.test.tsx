@@ -96,11 +96,11 @@ describe("sidecar crash reports", () => {
     ).closest<HTMLElement>("[data-sonner-toast]")!
     expect(
       within(toast).getByText(
-        "SurfSense will try again with your next Agentic message."
+        "Notebook will try again with your next Agentic message."
       )
     ).toBeTruthy()
     expect(
-      within(toast).queryByText("Restart SurfSense to restore it.")
+      within(toast).queryByText("Restart Notebook to restore it.")
     ).toBeNull()
   })
 })

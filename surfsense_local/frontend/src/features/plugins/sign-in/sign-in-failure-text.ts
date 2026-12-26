@@ -30,7 +30,7 @@ const signInFailureText: Record<string, (failure: SignInFailure) => string> = {
     intl.formatMessage(
       {
         id: "plugins_error_sign_in_host_not_allowed",
-        defaultMessage: "SurfSense isn’t allowed to contact {host}.",
+        defaultMessage: "Notebook isn’t allowed to contact {host}.",
       },
       { host: host ?? "" }
     ),

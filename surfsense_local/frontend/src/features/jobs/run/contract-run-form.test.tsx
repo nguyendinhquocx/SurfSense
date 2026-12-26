@@ -102,7 +102,7 @@ describe("contract run form", () => {
 
     expect(
       screen.getByText(
-        "The contract you received, as a Word file (.docx). Each run reviews one contract: SurfSense marks up a copy and leaves your file as it is."
+        "The contract you received, as a Word file (.docx). Each run reviews one contract: Notebook marks up a copy and leaves your file as it is."
       )
     ).toBeTruthy()
     const reviewed = screen.getByRole("group", { name: "Contract to review" })

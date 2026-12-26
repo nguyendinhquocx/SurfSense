@@ -69,7 +69,7 @@ function DownloadOffer({
         {intl.formatMessage({
           id: "jobs_row_offline_body",
           defaultMessage:
-            "No internet on this computer? Ask SurfSense support for the job pack file, then import it.",
+            "No internet on this computer? Ask Notebook support for the job pack file, then import it.",
         })}
       </p>
       <ExternalLink href={supportUrl("jobs_support", version)}>
@@ -165,7 +165,7 @@ export function JobRowItem({
         <Sentence>
           {intl.formatMessage({
             id: "jobs_row_locked_no_entitlement_body",
-            defaultMessage: "No SurfSense license unlocks this job.",
+            defaultMessage: "No Notebook license unlocks this job.",
           })}
         </Sentence>
       ) : null}

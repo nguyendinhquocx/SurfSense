@@ -299,7 +299,7 @@ describe("chat model settings", () => {
 
     expect(
       await screen.findByText(
-        "This model turns text into numbers for search. It cannot answer questions, and SurfSense already has its own."
+        "This model turns text into numbers for search. It cannot answer questions, and Notebook already has its own."
       )
     ).toBeTruthy()
     expect(screen.queryByText("backend reason")).toBeNull()
@@ -454,7 +454,7 @@ describe("chat model settings", () => {
     expect(screen.getByText("Stop using qwen3:8b?")).toBeTruthy()
     expect(
       screen.getByText(
-        "SurfSense stops using this file and deletes nothing. It stays where it is, in Ollama."
+        "Notebook stops using this file and deletes nothing. It stays where it is, in Ollama."
       )
     ).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "Stop using" }))

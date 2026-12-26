@@ -22,7 +22,7 @@ export const GUIDE_AREAS: readonly GuideArea[] = [
         title: () =>
           intl.formatMessage({
             id: "guides_dialog_set_up_link",
-            defaultMessage: "Set up SurfSense",
+            defaultMessage: "Set up Notebook",
           }),
       },
       {
@@ -283,7 +283,7 @@ export const GUIDE_AREAS: readonly GuideArea[] = [
         title: () =>
           intl.formatMessage({
             id: "guides_dialog_updates_link",
-            defaultMessage: "Update SurfSense",
+            defaultMessage: "Update Notebook",
           }),
       },
     ],

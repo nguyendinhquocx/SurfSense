@@ -21,7 +21,7 @@ export function SidebarFrame({
         <ColumnHeader className="gap-1">
           {headerStart}
           <h2 className="truncate px-1 brand-wordmark text-xl text-foreground select-none">
-            SurfSense
+            Notebook
           </h2>
         </ColumnHeader>
         {nav}

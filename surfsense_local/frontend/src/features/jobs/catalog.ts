@@ -4,7 +4,7 @@ import { intl } from "@/i18n/intl"
 import type { PackInfo } from "./api"
 import { WORKBOOK_ROWS } from "./runners"
 
-/** A job this version of SurfSense sells, shown before its pack is on this computer. */
+/** A job this version of Notebook sells, shown before its pack is on this computer. */
 export type CatalogJob = {
   entitlement: string
   // The sold pack's job key; a run sends the installed job's own key.

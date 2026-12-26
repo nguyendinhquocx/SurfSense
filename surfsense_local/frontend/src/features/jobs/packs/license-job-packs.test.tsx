@@ -122,7 +122,7 @@ describe("license job packs", () => {
     await user.click(await screen.findByRole("button", { name: "Download" }))
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "SurfSense didn’t contact its license server, api.surfsense.com. Try again and choose Allow, or allow it in Settings › Network."
+      "Notebook didn’t contact its license server, api.surfsense.com. Try again and choose Allow, or allow it in Settings › Network."
     )
   })
 
@@ -136,7 +136,7 @@ describe("license job packs", () => {
 
     await user.click(await screen.findByRole("button", { name: "Download" }))
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "SurfSense didn’t contact its license server, api.surfsense.com. Try again and choose Allow, or allow it in Settings › Network."
+      "Notebook didn’t contact its license server, api.surfsense.com. Try again and choose Allow, or allow it in Settings › Network."
     )
     await user.upload(screen.getByLabelText("Choose a job pack file"), zip())
 
@@ -296,12 +296,12 @@ describe("license job packs", () => {
     [
       "the job comes only in a pack with a job the license lacks",
       packOutcome("pack_not_covered", { detail: "pack_not_covered" }),
-      "Security questionnaire comes only in a pack with a job your license doesn’t include, so SurfSense’s license server sent nothing. Contact SurfSense support.",
+      "Security questionnaire comes only in a pack with a job your license doesn’t include, so Notebook’s license server sent nothing. Contact Notebook support.",
     ],
     [
       "the pack sent holds a job this computer’s license file lacks",
       packOutcome("license_outdated", { detail: "PACK_NOT_INCLUDED" }),
-      "Your license has changed on SurfSense’s license server. Check for renewal in Settings › License, then download Security questionnaire again.",
+      "Your license has changed on Notebook’s license server. Check for renewal in Settings › License, then download Security questionnaire again.",
     ],
   ])("says what to do under the job when %s", async (_, outcome, said) => {
     renderBlock({

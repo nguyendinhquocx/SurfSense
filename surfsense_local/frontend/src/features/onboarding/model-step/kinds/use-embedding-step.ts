@@ -34,7 +34,7 @@ export function useEmbeddingStep(): StepModels {
         (row.origin === "downloaded"
           ? intl.formatMessage({
               id: "onboarding_embedding_step_untested_label",
-              defaultMessage: "Not tested by SurfSense",
+              defaultMessage: "Not tested by Notebook",
             })
           : null),
       builds: row.builds.map((each) => ({

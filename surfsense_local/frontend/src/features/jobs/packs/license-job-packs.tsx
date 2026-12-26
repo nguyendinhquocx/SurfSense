@@ -58,7 +58,7 @@ export function LicenseJobPacks({
             {intl.formatMessage({
               id: "jobs_license_body",
               defaultMessage:
-                "SurfSense downloads the jobs your license includes from its license server, and checks for newer versions when it starts and once a day while you allow it. No internet on this computer? Ask SurfSense support for the job pack file, then import it.",
+                "Notebook downloads the jobs your license includes from its license server, and checks for newer versions when it starts and once a day while you allow it. No internet on this computer? Ask Notebook support for the job pack file, then import it.",
             })}
           </p>
         </div>

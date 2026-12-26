@@ -109,7 +109,7 @@ afterAll(() => new Promise((resolve) => setTimeout(resolve, 300)))
 /** The composer's footer line, which a problem never replaces. */
 const disclaimerStays = () =>
   expect(
-    screen.getByText("SurfSense can make mistakes. Check important answers.")
+    screen.getByText("Notebook can make mistakes. Check important answers.")
   ).toBeTruthy()
 
 describe("voice input in the composer", () => {
@@ -336,7 +336,7 @@ describe("voice input in the composer", () => {
     await user.click(await startButton())
 
     expect(
-      await screen.findByText("Microphone access is off for SurfSense.")
+      await screen.findByText("Microphone access is off for Notebook.")
     ).toBeTruthy()
     disclaimerStays()
     await user.click(screen.getByRole("button", { name: "Open settings" }))
@@ -352,7 +352,7 @@ describe("voice input in the composer", () => {
 
     await user.click(await startButton())
     const https =
-      "Your browser allows the microphone only over HTTPS, or on the computer running SurfSense."
+      "Your browser allows the microphone only over HTTPS, or on the computer running Notebook."
 
     // It stays true until the page changes, so it is no passing toast.
     // The click left the pointer on the mic: off and back on, as a reader would.

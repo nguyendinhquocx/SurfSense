@@ -124,7 +124,7 @@ describe("what an install event says", () => {
         code: "embedder",
       })
     ).toBe(
-      "This model turns text into numbers for search. It cannot answer questions, and SurfSense already has its own."
+      "This model turns text into numbers for search. It cannot answer questions, and Notebook already has its own."
     )
   })
 

@@ -142,7 +142,7 @@ export function EditHeadersDialog({
             {intl.formatMessage({
               id: "plugins_headers_body",
               defaultMessage:
-                "Enter each value again; saved values are never shown. SurfSense tries them before saving, and your tool settings stay.",
+                "Enter each value again; saved values are never shown. Notebook tries them before saving, and your tool settings stay.",
             })}
           </DialogDescription>
         </DialogHeader>

@@ -644,7 +644,7 @@ describe("adding sources from the web", () => {
 
     expect(
       await within(dialog).findByText(
-        "SurfSense couldn’t reach the search server at search.firm.example. Check your connection, or choose another server in Settings › Network."
+        "Notebook couldn’t reach the search server at search.firm.example. Check your connection, or choose another server in Settings › Network."
       )
     ).toBeTruthy()
   })

@@ -91,7 +91,7 @@ describe("App updates in Settings › About", () => {
         lastCheckedAt: "2026-10-21T08:00:00Z",
         lastRequest: {
           url: "https://github.com/MODSetter/SurfSense/releases/latest/download/release.yml",
-          headers: { "User-Agent": "SurfSense" },
+          headers: { "User-Agent": "Notebook" },
         },
       },
     })
@@ -108,8 +108,8 @@ describe("App updates in Settings › About", () => {
     expect(request.textContent).toContain(
       "GET https://github.com/MODSetter/SurfSense/releases/latest/download/release.yml"
     )
-    expect(request.textContent).toContain("User-Agent: SurfSense")
-    expect(dialog.textContent).not.toContain("X-SurfSense")
+    expect(request.textContent).toContain("User-Agent: Notebook")
+    expect(dialog.textContent).not.toContain("X-Notebook")
     expect(dialog.textContent).not.toContain("updates.surfsense.com")
   })
 
@@ -125,7 +125,7 @@ describe("App updates in Settings › About", () => {
       name: "What an update check sends",
     })
     expect(github.textContent).toContain("User-Agent")
-    expect(github.textContent).not.toContain("X-SurfSense-Version")
+    expect(github.textContent).not.toContain("X-Notebook-Version")
     unmount()
 
     stubPrivacyBridge({
@@ -138,7 +138,7 @@ describe("App updates in Settings › About", () => {
     const mirror = await screen.findByRole("dialog", {
       name: "What an update check sends",
     })
-    expect(mirror.textContent).toContain("X-SurfSense-Version")
+    expect(mirror.textContent).toContain("X-Notebook-Version")
     expect(mirror.textContent).toContain(
       "updates.example.org is the update server your organization set"
     )
@@ -181,7 +181,7 @@ describe("App updates in Settings › About", () => {
     ).toBeTruthy()
     expect(
       screen.getByText(
-        "A daily count of how SurfSense is used, in ranges, and one more for each setup step in the first week. Never your documents, prompts or an ID."
+        "A daily count of how Notebook is used, in ranges, and one more for each setup step in the first week. Never your documents, prompts or an ID."
       )
     ).toBeTruthy()
 
@@ -233,7 +233,7 @@ describe("App updates in Settings › About", () => {
 
       expect(
         await screen.findByText(
-          `Updates come from ${name}, so SurfSense doesn’t check for them itself.`
+          `Updates come from ${name}, so Notebook doesn’t check for them itself.`
         )
       ).toBeTruthy()
       // SurfSense never asks its feed here, so nothing promises a daily check

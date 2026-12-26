@@ -79,7 +79,7 @@ describe("MoveProgressDialog", () => {
 
     expect(await screen.findByText("Your files weren’t moved")).toBeTruthy()
     expect(screen.getByText(/ran out of space.*Nothing was lost/)).toBeTruthy()
-    await user.click(screen.getByRole("button", { name: "Restart SurfSense" }))
+    await user.click(screen.getByRole("button", { name: "Restart Notebook" }))
     expect(bridge.restart).toHaveBeenCalledOnce()
   })
 })

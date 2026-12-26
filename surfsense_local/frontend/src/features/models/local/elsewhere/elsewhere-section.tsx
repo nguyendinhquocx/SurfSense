@@ -193,14 +193,14 @@ function disclosure(look: boolean, lookedIn: string[]): string {
     return intl.formatMessage({
       id: "models_elsewhere_nothing_looked_in_body",
       defaultMessage:
-        "SurfSense looked for Ollama, LM Studio, Jan, GPT4All, llama.cpp and the Hugging Face cache, and found none of them. Files are used where they are and never changed.",
+        "Notebook looked for Ollama, LM Studio, Jan, GPT4All, llama.cpp and the Hugging Face cache, and found none of them. Files are used where they are and never changed.",
     })
   }
   return intl.formatMessage(
     {
       id: "models_elsewhere_disclosure_body",
       defaultMessage:
-        "Found in {apps}. SurfSense uses each file where it is and never changes it, and nothing leaves this computer.",
+        "Found in {apps}. Notebook uses each file where it is and never changes it, and nothing leaves this computer.",
     },
     {
       apps: intl.formatList(lookedIn.map(appName), { type: "conjunction" }),
@@ -273,7 +273,7 @@ function LookSwitch({ look }: { look: boolean }) {
           {intl.formatMessage({
             id: "models_elsewhere_look_body",
             defaultMessage:
-              "Ollama, LM Studio, Jan, GPT4All, llama.cpp and the Hugging Face cache. SurfSense reads only their folder listings and each model’s header, on this computer.",
+              "Ollama, LM Studio, Jan, GPT4All, llama.cpp and the Hugging Face cache. Notebook reads only their folder listings and each model’s header, on this computer.",
           })}
         </span>
       </div>
@@ -349,7 +349,7 @@ function SkippedModels({ skipped }: { skipped: Skipped[] }) {
           {
             id: "models_elsewhere_skipped_button",
             defaultMessage:
-              "{count, plural, one {# more model SurfSense can’t run} other {# more models SurfSense can’t run}}",
+              "{count, plural, one {# more model Notebook can’t run} other {# more models Notebook can’t run}}",
           },
           { count: skipped.length }
         )}

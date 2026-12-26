@@ -10,7 +10,7 @@ const unusableText: Record<string, () => string> = {
   unreadable: () =>
     intl.formatMessage({
       id: "models_elsewhere_unusable_unreadable_body",
-      defaultMessage: "SurfSense cannot read this file.",
+      defaultMessage: "Notebook cannot read this file.",
     }),
   not_a_model: () =>
     intl.formatMessage({
@@ -21,7 +21,7 @@ const unusableText: Record<string, () => string> = {
     intl.formatMessage({
       id: "models_elsewhere_unusable_unknown_architecture_body",
       defaultMessage:
-        "This model is in a format SurfSense’s runtime cannot load.",
+        "This model is in a format Notebook’s runtime cannot load.",
     }),
   vision_inside: () =>
     intl.formatMessage({
@@ -33,7 +33,7 @@ const unusableText: Record<string, () => string> = {
     intl.formatMessage({
       id: "models_elsewhere_unusable_path_body",
       defaultMessage:
-        "SurfSense cannot open a file whose folder or name contains # or ;.",
+        "Notebook cannot open a file whose folder or name contains # or ;.",
     }),
   missing_parts: () =>
     intl.formatMessage({
@@ -49,7 +49,7 @@ const unusableText: Record<string, () => string> = {
     intl.formatMessage({
       id: "models_elsewhere_unusable_in_models_folder_body",
       defaultMessage:
-        "This is SurfSense’s own models folder, whose models are already listed.",
+        "This is Notebook’s own models folder, whose models are already listed.",
     }),
 }
 

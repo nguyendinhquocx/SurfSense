@@ -33,7 +33,7 @@ function reportCrash(crash: SidecarCrash): void {
       {
         id: "feedback_sidecar_crashed_toast",
         defaultMessage:
-          "{part, select, core {SurfSense stopped working} documents {Document processing stopped} studio {Studio processing stopped} chat {Local chat stopped} images {Image generation stopped} audio {Audio generation stopped} agent {The agent stopped} other {A background service stopped}}",
+          "{part, select, core {Notebook stopped working} documents {Document processing stopped} studio {Studio processing stopped} chat {Local chat stopped} images {Image generation stopped} audio {Audio generation stopped} agent {The agent stopped} other {A background service stopped}}",
       },
       { part }
     ),
@@ -45,11 +45,11 @@ function reportCrash(crash: SidecarCrash): void {
           ? intl.formatMessage({
               id: "feedback_agent_crashed_body",
               defaultMessage:
-                "SurfSense will try again with your next Agentic message.",
+                "Notebook will try again with your next Agentic message.",
             })
           : intl.formatMessage({
               id: "feedback_sidecar_crashed_body",
-              defaultMessage: "Restart SurfSense to restore it.",
+              defaultMessage: "Restart Notebook to restore it.",
             }),
       reportError: `Sidecar ${crash.name} crashed (code=${crash.code})`,
     }

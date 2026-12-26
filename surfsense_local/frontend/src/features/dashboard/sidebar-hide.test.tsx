@@ -229,7 +229,7 @@ describe("hiding the left sidebar", () => {
       // Pinned outside the sidebar, so it stays put while the column slides.
       expect(
         within(
-          screen.getByRole("heading", { name: "SurfSense" }).closest("aside")!
+          screen.getByRole("heading", { name: "Notebook" }).closest("aside")!
         ).queryAllByRole("button", { name: "Hide sidebar" })
       ).toHaveLength(0)
 

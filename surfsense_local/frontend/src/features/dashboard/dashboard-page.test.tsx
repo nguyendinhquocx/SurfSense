@@ -1326,7 +1326,7 @@ describe("dashboard chat", () => {
     await screen.findByRole("textbox", { name: "Message" })
     await user.click(screen.getByRole("button", { name: "Second Workspace" }))
 
-    expect(screen.getByRole("heading", { name: "SurfSense" })).toBeTruthy()
+    expect(screen.getByRole("heading", { name: "Notebook" })).toBeTruthy()
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         "/workspaces/2/chat/threads",
@@ -1515,7 +1515,7 @@ describe("dashboard chat", () => {
     // One row for each job SurfSense sells, under one offer of a trial.
     expect(
       await within(dialog).findAllByText(
-        "Jobs come with a SurfSense Business license. Try it free for 14 days."
+        "Jobs come with a Notebook Business license. Try it free for 14 days."
       )
     ).toHaveLength(1)
     expect(

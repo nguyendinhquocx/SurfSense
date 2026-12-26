@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { prefilledIssue } from "./prefilled-issue"
 
 const SYSTEM = [
-  "SurfSense 2.0.2",
+  "Notebook 2.0.2",
   "Windows 10.0.26100 (x64)",
   "Electron 44.2.0 · Chromium 146.0.1 · Node 24.1.0",
 ].join("\n")

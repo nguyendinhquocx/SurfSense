@@ -153,7 +153,7 @@ export function DownloadChatModels({
             {intl.formatMessage({
               id: "models_download_chat_runtime_unavailable_body",
               defaultMessage:
-                "You can still download models; they become usable once it runs again. Restart SurfSense to start it.",
+                "You can still download models; they become usable once it runs again. Restart Notebook to start it.",
             })}
           </AlertDescription>
         </Alert>
@@ -168,7 +168,7 @@ export function DownloadChatModels({
             <h2 id={headingId} className="font-heading text-sm font-medium">
               {intl.formatMessage({
                 id: "models_download_chat_curated_title",
-                defaultMessage: "Tested by SurfSense",
+                defaultMessage: "Tested by Notebook",
               })}
             </h2>
             <p className="text-xs text-muted-foreground">

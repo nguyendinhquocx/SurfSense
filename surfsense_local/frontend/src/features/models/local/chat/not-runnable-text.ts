@@ -12,13 +12,13 @@ const notRunnableText: Record<string, () => string> = {
     intl.formatMessage({
       id: "models_not_runnable_embedder_body",
       defaultMessage:
-        "This model turns text into numbers for search. It cannot answer questions, and SurfSense already has its own.",
+        "This model turns text into numbers for search. It cannot answer questions, and Notebook already has its own.",
     }),
   speech_out: () =>
     intl.formatMessage({
       id: "models_not_runnable_speech_out_body",
       defaultMessage:
-        "This model reads text aloud. SurfSense cannot run speech models yet.",
+        "This model reads text aloud. Notebook cannot run speech models yet.",
     }),
   speech_in: () =>
     intl.formatMessage({
@@ -30,7 +30,7 @@ const notRunnableText: Record<string, () => string> = {
     intl.formatMessage({
       id: "models_not_runnable_audio_cpp_body",
       defaultMessage:
-        "This model runs on audio.cpp. SurfSense runs only the voices in its list.",
+        "This model runs on audio.cpp. Notebook runs only the voices in its list.",
     }),
   labeller: () =>
     intl.formatMessage({
@@ -66,24 +66,24 @@ const notRunnableText: Record<string, () => string> = {
     intl.formatMessage({
       id: "models_not_runnable_image_body",
       defaultMessage:
-        "This model makes pictures. SurfSense cannot run it from search yet.",
+        "This model makes pictures. Notebook cannot run it from search yet.",
     }),
   image_edit: () =>
     intl.formatMessage({
       id: "models_not_runnable_image_edit_body",
       defaultMessage:
-        "This model edits pictures. SurfSense cannot run picture editing yet.",
+        "This model edits pictures. Notebook cannot run picture editing yet.",
     }),
   video: () =>
     intl.formatMessage({
       id: "models_not_runnable_video_body",
       defaultMessage:
-        "This model makes video. SurfSense cannot run video models yet.",
+        "This model makes video. Notebook cannot run video models yet.",
     }),
   unsupported: () =>
     intl.formatMessage({
       id: "models_not_runnable_unsupported_body",
-      defaultMessage: "SurfSense cannot run this model.",
+      defaultMessage: "Notebook cannot run this model.",
     }),
   repo_gated: () =>
     intl.formatMessage({
@@ -93,7 +93,7 @@ const notRunnableText: Record<string, () => string> = {
   repo_no_onnx: () =>
     intl.formatMessage({
       id: "models_not_runnable_repo_no_onnx_body",
-      defaultMessage: "This repo has no ONNX build SurfSense can run.",
+      defaultMessage: "This repo has no ONNX build Notebook can run.",
     }),
   repo_no_tokenizer: () =>
     intl.formatMessage({

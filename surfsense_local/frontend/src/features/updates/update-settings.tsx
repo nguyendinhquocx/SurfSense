@@ -26,7 +26,7 @@ function statusText(state: UpdateState) {
     case "up-to-date":
       return intl.formatMessage({
         id: "updates_settings_up_to_date_status",
-        defaultMessage: "SurfSense is up to date",
+        defaultMessage: "Notebook is up to date",
       })
     case "downloading":
       return intl.formatMessage(
@@ -43,7 +43,7 @@ function statusText(state: UpdateState) {
         {
           id: "updates_settings_ready_status",
           defaultMessage:
-            "SurfSense {version} is ready. It installs when you restart or the next time you quit.",
+            "Notebook {version} is ready. It installs when you restart or the next time you quit.",
         },
         { version: state.version }
       )
@@ -94,7 +94,7 @@ export function UpdateSettings() {
             {intl.formatMessage({
               id: "updates_settings_github_body",
               defaultMessage:
-                "Free updates from GitHub. Once you allow update checks, SurfSense also checks each time it starts.",
+                "Free updates from GitHub. Once you allow update checks, Notebook also checks each time it starts.",
             })}
           </p>
         ) : null}

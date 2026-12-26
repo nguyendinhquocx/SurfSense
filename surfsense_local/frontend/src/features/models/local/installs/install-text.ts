@@ -83,7 +83,7 @@ const installText: Record<string, (event: InstallEvent) => string | null> = {
     intl.formatMessage({
       id: "models_error_install_file_gone",
       defaultMessage:
-        "This model is no longer available where SurfSense expects it.",
+        "This model is no longer available where Notebook expects it.",
     }),
   checksum_mismatch: () =>
     intl.formatMessage({
@@ -124,7 +124,7 @@ const installText: Record<string, (event: InstallEvent) => string | null> = {
     intl.formatMessage({
       id: "models_error_install_model_storage_unavailable",
       defaultMessage:
-        "The drive with your models folder isn’t connected. Connect it and restart SurfSense to download models.",
+        "The drive with your models folder isn’t connected. Connect it and restart Notebook to download models.",
     }),
   too_big: () =>
     intl.formatMessage({
@@ -135,12 +135,12 @@ const installText: Record<string, (event: InstallEvent) => string | null> = {
   not_a_model: () =>
     intl.formatMessage({
       id: "models_error_install_not_a_model",
-      defaultMessage: "This file is not a model SurfSense can run.",
+      defaultMessage: "This file is not a model Notebook can run.",
     }),
   no_engine: () =>
     intl.formatMessage({
       id: "models_error_install_no_engine",
-      defaultMessage: "This build of SurfSense cannot run this model.",
+      defaultMessage: "This build of Notebook cannot run this model.",
     }),
 }
 

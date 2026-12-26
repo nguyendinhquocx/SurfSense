@@ -207,7 +207,7 @@ export function ModelStep({
             ) : null}
           </div>
           {/* First: a model already here needs nothing downloaded. Chat only:
-              an embedder is SurfSense's own, never another app's. */}
+              an embedder is Notebook's own, never another app's. */}
           {offersServer ? (
             <ElsewhereSection
               onUse={(name) => models.use(name)}

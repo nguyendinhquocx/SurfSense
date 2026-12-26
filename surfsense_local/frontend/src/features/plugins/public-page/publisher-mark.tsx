@@ -31,13 +31,13 @@ function publisherNote(entry: RegistryEntry) {
         {
           id: "plugins_registry_verified_tooltip",
           defaultMessage:
-            "Verified publisher. SurfSense checked that {author} runs it.",
+            "Verified publisher. Notebook checked that {author} runs it.",
         },
         { author: entry.author }
       )
     : intl.formatMessage({
         id: "plugins_registry_community_tooltip",
-        defaultMessage: "Community plugin. Not verified by SurfSense.",
+        defaultMessage: "Community plugin. Not verified by Notebook.",
       })
 }
 

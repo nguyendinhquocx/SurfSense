@@ -217,7 +217,7 @@ describe("SettingsDialog", () => {
     ).toBeNull()
   })
 
-  it("says when the embedding model was not tested by SurfSense", async () => {
+  it("says when the embedding model was not tested by Notebook", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) =>
@@ -245,7 +245,7 @@ describe("SettingsDialog", () => {
     expect(
       await screen.findByText("intfloat/multilingual-e5-small")
     ).toBeTruthy()
-    expect(screen.getByText("Not tested by SurfSense")).toBeTruthy()
+    expect(screen.getByText("Not tested by Notebook")).toBeTruthy()
   })
 
   it("shows live resource usage in its own section", async () => {

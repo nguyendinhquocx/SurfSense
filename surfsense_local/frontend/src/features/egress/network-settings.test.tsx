@@ -67,7 +67,7 @@ describe("network settings", () => {
     expect(bridge.calls).toEqual(["usage:true"])
   })
 
-  it("names SurfSense’s license server by what it is for, and a mirror by its host", async () => {
+  it("names Notebook’s license server by what it is for, and a mirror by its host", async () => {
     const row = (host: string) => ({
       destination: `host:${host}`,
       host,

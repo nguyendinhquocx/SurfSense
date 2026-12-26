@@ -25,7 +25,7 @@ export function updatesText(state: PrivacyState): ChoiceText {
         {
           id: "privacy_choices_updates_mirror_details_body",
           defaultMessage:
-            "Once a day, SurfSense asks {host}, your organization’s update server, for a newer version, sending your IP address, the app’s version and your system, but no ID. Updates download from {host}, or a server it names, and install when you quit.",
+            "Once a day, Notebook asks {host}, your organization’s update server, for a newer version, sending your IP address, the app’s version and your system, but no ID. Updates download from {host}, or a server it names, and install when you quit.",
         },
         { host }
       ),
@@ -57,13 +57,13 @@ export function usageText(state: PrivacyState): ChoiceText {
     summary: intl.formatMessage({
       id: "privacy_choices_usage_summary_body",
       defaultMessage:
-        "A daily count of how SurfSense is used, in ranges, and one more for each setup step in the first week. Never your documents, prompts or an ID.",
+        "A daily count of how Notebook is used, in ranges, and one more for each setup step in the first week. Never your documents, prompts or an ID.",
     }),
     details: intl.formatMessage(
       {
         id: "privacy_choices_usage_details_body",
         defaultMessage:
-          "Once a day, SurfSense sends {host} the app’s version, your system and hardware, whether models can use your graphics card, and usage counts and days used, in ranges. Never documents, prompts, file names, model names, hosts, your license key or an ID.",
+          "Once a day, Notebook sends {host} the app’s version, your system and hardware, whether models can use your graphics card, and usage counts and days used, in ranges. Never documents, prompts, file names, model names, hosts, your license key or an ID.",
       },
       { host }
     ),

@@ -25,7 +25,7 @@ export function PrivacyChoiceRow({
 }: {
   icon: ComponentType<{ className?: string }>
   title: string
-  /** Left out when SurfSense would do nothing to describe. */
+  /** Left out when Notebook would do nothing to describe. */
   text?: ChoiceText
   whatsSent?: ReactNode
   value: boolean | null

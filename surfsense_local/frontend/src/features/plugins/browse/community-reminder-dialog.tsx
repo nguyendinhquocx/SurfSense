@@ -45,7 +45,7 @@ export function CommunityReminderDialog({
               {
                 id: "plugins_community_reminder_body",
                 defaultMessage:
-                  "{plugin} isn’t verified by SurfSense. Your requests and sign-in go to {author}’s server, so only connect it if you trust {author}.",
+                  "{plugin} isn’t verified by Notebook. Your requests and sign-in go to {author}’s server, so only connect it if you trust {author}.",
               },
               { plugin, author }
             )}

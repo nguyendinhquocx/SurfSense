@@ -33,14 +33,14 @@ describe("why a row cannot run", () => {
         not_runnable_reason: "backend prose",
       })
     ).toBe(
-      "This model makes pictures. SurfSense cannot run it from search yet."
+      "This model makes pictures. Notebook cannot run it from search yet."
     )
     expect(
       notRunnableReason({
         not_runnable_code: "unsupported",
         not_runnable_reason: "backend prose",
       })
-    ).toBe("SurfSense cannot run this model.")
+    ).toBe("Notebook cannot run this model.")
   })
 
   it("has a line of its own for every code the backend sends", () => {
@@ -56,7 +56,7 @@ describe("why a row cannot run", () => {
         not_runnable_code: "repo_no_onnx",
         not_runnable_reason: "backend prose",
       })
-    ).toBe("This repo has no ONNX build SurfSense can run.")
+    ).toBe("This repo has no ONNX build Notebook can run.")
     expect(
       notRunnableReason({
         not_runnable_code: "repo_scan_flagged",

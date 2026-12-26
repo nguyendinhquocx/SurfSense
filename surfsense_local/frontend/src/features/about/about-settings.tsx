@@ -31,7 +31,7 @@ function AppIdentity({ version }: { version?: string }) {
         }}
       />
       <div className="flex flex-col">
-        <span className="brand-wordmark text-xl">SurfSense</span>
+        <span className="brand-wordmark text-xl">Notebook</span>
         {version ? (
           <div className="flex items-center gap-1">
             <span className="text-sm text-muted-foreground tabular-nums">
@@ -128,7 +128,7 @@ export function AboutSettings() {
           {intl.formatMessage({
             id: "about_license_body",
             defaultMessage:
-              "SurfSense is open source under the Apache License 2.0.",
+              "Notebook is open source under the Apache License 2.0.",
           })}
         </p>
         <ExternalLink href={LICENSE_URL}>

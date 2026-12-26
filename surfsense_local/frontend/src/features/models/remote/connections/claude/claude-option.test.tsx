@@ -240,7 +240,7 @@ describe(
       await user.click(await setUp())
       expect(
         await screen.findByText(
-          /Install Claude Code in the SurfSense container/
+          /Install Claude Code in the Notebook container/
         )
       ).toBeTruthy()
       const commands = screen

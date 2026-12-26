@@ -14,13 +14,13 @@ export function refusalMessage(code: string | null): string {
       return intl.formatMessage({
         id: "office_support_refusal_branch_unsupported_status",
         defaultMessage:
-          "SurfSense does not support this version of LibreOffice. Update it, or download LibreOffice instead.",
+          "Notebook does not support this version of LibreOffice. Update it, or download LibreOffice instead.",
       })
     case "shared_extensions":
       return intl.formatMessage({
         id: "office_support_refusal_shared_extensions_status",
         defaultMessage:
-          "It has extensions installed for every user, which would run inside SurfSense too.",
+          "It has extensions installed for every user, which would run inside Notebook too.",
       })
     case "smoke_failed":
       return intl.formatMessage({
@@ -52,7 +52,7 @@ export function errorMessage(code: string): string {
       return intl.formatMessage({
         id: "office_support_checksum_error",
         defaultMessage:
-          "The download did not match the file SurfSense expects, so it was deleted. Try again.",
+          "The download did not match the file Notebook expects, so it was deleted. Try again.",
       })
     case "unpack_failed":
     case "install_failed":

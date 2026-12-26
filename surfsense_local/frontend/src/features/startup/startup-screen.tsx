@@ -11,7 +11,7 @@ import { StartupFrame } from "./startup-frame"
 export function StartupScreen({ frame }: { frame: boolean }) {
   const label = intl.formatMessage({
     id: "app_bootstrap_loader_aria",
-    defaultMessage: "Starting SurfSense",
+    defaultMessage: "Starting Notebook",
   })
   return (
     // Busy, not a status region: the frame holds a box to type in.

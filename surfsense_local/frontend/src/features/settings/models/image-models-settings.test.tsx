@@ -154,7 +154,7 @@ describe("image model settings", () => {
     render(<ImageModelsSettings onModelUnavailable={() => undefined} />)
 
     expect(
-      await screen.findByText("SurfSense cannot run this model.")
+      await screen.findByText("Notebook cannot run this model.")
     ).toBeTruthy()
     expect(screen.queryByText("backend reason")).toBeNull()
   })

@@ -33,7 +33,7 @@ export function RightPanel({
       })}
     >
       {/* Same heading, spacing and placement as the left sidebar's
-          "SurfSense" header — Studio's format cards start exactly where
+          "Notebook" header — Studio's format cards start exactly where
           "New chat" does over there, so they don't need a heading of
           their own. */}
       <header className="shrink-0">

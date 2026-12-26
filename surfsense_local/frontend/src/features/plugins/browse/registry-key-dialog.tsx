@@ -100,7 +100,7 @@ function RegistryKeyForm({
   )
 }
 
-/** A registry plugin that needs a key: SurfSense lists its tools with the key before saving it. */
+/** A registry plugin that needs a key: Notebook lists its tools with the key before saving it. */
 export function RegistryKeyDialog({
   entry,
   open,
@@ -130,7 +130,7 @@ export function RegistryKeyDialog({
               intl.formatMessage({
                 id: "plugins_registry_key_body",
                 defaultMessage:
-                  "This plugin needs a key from its publisher. SurfSense tries it before saving it.",
+                  "This plugin needs a key from its publisher. Notebook tries it before saving it.",
               })}
           </DialogDescription>
         </DialogHeader>

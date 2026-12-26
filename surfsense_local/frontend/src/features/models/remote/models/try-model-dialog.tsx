@@ -380,7 +380,7 @@ export function TryModelDialog({
                 {intl.formatMessage({
                   id: "models_try_dialog_unlisted_body",
                   defaultMessage:
-                    "SurfSense could not confirm this model in the live catalogue. Continue only if the exact model ID is correct.",
+                    "Notebook could not confirm this model in the live catalogue. Continue only if the exact model ID is correct.",
                 })}
               </AlertDialogDescription>
             </AlertDialogHeader>

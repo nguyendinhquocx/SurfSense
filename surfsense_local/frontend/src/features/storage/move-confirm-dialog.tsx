@@ -31,24 +31,24 @@ function body({ kind, adopt }: MoveReady) {
       ? intl.formatMessage({
           id: "storage_move_confirm_models_adopt_body",
           defaultMessage:
-            "This folder already holds SurfSense models. SurfSense will restart and use them. Your current models stay where they are.",
+            "This folder already holds Notebook models. Notebook will restart and use them. Your current models stay where they are.",
         })
       : intl.formatMessage({
           id: "storage_move_confirm_data_adopt_body",
           defaultMessage:
-            "This folder already holds SurfSense data. SurfSense will restart and use it. Your current data stays where it is.",
+            "This folder already holds Notebook data. Notebook will restart and use it. Your current data stays where it is.",
         })
   }
   return kind === "models"
     ? intl.formatMessage({
         id: "storage_move_confirm_models_body",
         defaultMessage:
-          "SurfSense will copy your models and restart. The old copy is removed automatically. Local models won’t work while this drive is disconnected.",
+          "Notebook will copy your models and restart. The old copy is removed automatically. Local models won’t work while this drive is disconnected.",
       })
     : intl.formatMessage({
         id: "storage_move_confirm_data_body",
         defaultMessage:
-          "SurfSense will copy your data and restart. The old copy is removed automatically. SurfSense won’t start unless this drive is connected.",
+          "Notebook will copy your data and restart. The old copy is removed automatically. Notebook won’t start unless this drive is connected.",
       })
 }
 

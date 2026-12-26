@@ -41,7 +41,7 @@ export type Plugin = {
   /** Disconnected by the user: kept with its tool settings, signed out, never offered. */
   disconnected: boolean
   connected_at: string
-  /** When SurfSense last listed the server, and why that failed; null when it answered. */
+  /** When Notebook last listed the server, and why that failed; null when it answered. */
   checked_at: string | null
   check_failure:
     | "unreachable"
@@ -100,13 +100,13 @@ export type CustomPluginWrite = {
   headers?: SignInHeader[]
 }
 
-/** One of SurfSense's own plugins, from the list packaged into the app. */
+/** One of Notebook's own plugins, from the list packaged into the app. */
 export type FirstPartyEntry = {
   id: string
   name: string
   description: string
   author: string
-  /** `license` when it needs the SurfSense license. */
+  /** `license` when it needs the Notebook license. */
   access: "free" | "license"
   hosts: string[]
   /** What its public page says of it; its card shows `description`. */
@@ -212,7 +212,7 @@ export function registryIconUrl(id: string): string {
   return apiUrl(`/plugins/registry/icons/${id}`)
 }
 
-/** Packaged with the app beside SurfSense's list, so it needs no network. */
+/** Packaged with the app beside Notebook's list, so it needs no network. */
 export function firstPartyIconUrl(id: string): string {
   return apiUrl(`/plugins/first-party/icons/${id}`)
 }

@@ -27,7 +27,7 @@ function refusal(result: PasswordResult): string {
   }
   return intl.formatMessage({
     id: "access_setup_failed_error",
-    defaultMessage: "SurfSense couldn’t save the password. Try again.",
+    defaultMessage: "Notebook couldn’t save the password. Try again.",
   })
 }
 
@@ -56,12 +56,12 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
     <AccessScreen
       title={intl.formatMessage({
         id: "access_setup_title",
-        defaultMessage: "Set up SurfSense",
+        defaultMessage: "Set up Notebook",
       })}
       body={intl.formatMessage({
         id: "access_setup_body",
         defaultMessage:
-          "Create the password that protects SurfSense. You’ll use it to sign in on every device.",
+          "Create the password that protects Notebook. You’ll use it to sign in on every device.",
       })}
       onSubmit={(event) => void submit(event)}
     >

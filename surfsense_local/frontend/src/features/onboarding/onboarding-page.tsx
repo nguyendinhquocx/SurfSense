@@ -51,7 +51,7 @@ function OnboardingBrand() {
         }}
       />
       <span className="translate-y-[-0.08em] brand-wordmark text-2xl">
-        SurfSense
+        Notebook
       </span>
     </div>
   )
@@ -136,7 +136,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
         {intl.formatMessage({
           id: "onboarding_welcome_body",
           defaultMessage:
-            "A NotebookLM-style notebook that runs on your own computer, with no account and no SurfSense cloud.",
+            "A NotebookLM-style notebook that runs on your own computer, with no account and no Notebook cloud.",
         })}
       </p>
       <div className="mt-10 flex justify-center">

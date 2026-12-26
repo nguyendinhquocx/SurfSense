@@ -78,7 +78,7 @@ function announce(outcome: WebLinksOutcome) {
         intl.formatMessage({
           id: "sources_web_added_body",
           defaultMessage:
-            "Each one is ready to use once SurfSense has read it.",
+            "Each one is ready to use once Notebook has read it.",
         }),
     }
   )

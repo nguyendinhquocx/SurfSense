@@ -53,7 +53,7 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: () => void }) {
     setError(
       intl.formatMessage({
         id: "access_sign_in_failed_error",
-        defaultMessage: "SurfSense couldn’t sign you in. Try again.",
+        defaultMessage: "Notebook couldn’t sign you in. Try again.",
       })
     )
   }
@@ -62,11 +62,11 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: () => void }) {
     <AccessScreen
       title={intl.formatMessage({
         id: "access_sign_in_title",
-        defaultMessage: "Sign in to SurfSense",
+        defaultMessage: "Sign in to Notebook",
       })}
       body={intl.formatMessage({
         id: "access_sign_in_body",
-        defaultMessage: "Enter the password set for SurfSense.",
+        defaultMessage: "Enter the password set for Notebook.",
       })}
       onSubmit={(event) => void submit(event)}
     >

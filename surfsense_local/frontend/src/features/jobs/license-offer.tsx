@@ -151,7 +151,7 @@ function OfferBody({
             {intl.formatMessage({
               id: "jobs_offer_locked_none_body",
               defaultMessage:
-                "Jobs come with a SurfSense Business license. Try it free for 14 days.",
+                "Jobs come with a Notebook Business license. Try it free for 14 days.",
             })}
           </Sentence>
           <Actions>
@@ -232,7 +232,7 @@ function OfferBody({
             {
               id: "jobs_offer_clock_body",
               defaultMessage:
-                "This computer’s clock is behind the last time SurfSense ran. Set the clock right to run {count, plural, one {the job marked Locked} other {the jobs marked Locked}}.",
+                "This computer’s clock is behind the last time Notebook ran. Set the clock right to run {count, plural, one {the job marked Locked} other {the jobs marked Locked}}.",
             },
             { count }
           )}

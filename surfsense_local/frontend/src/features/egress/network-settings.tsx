@@ -158,7 +158,7 @@ export function NetworkSettings({ children }: { children?: ReactNode }) {
       description={intl.formatMessage({
         id: "egress_network_body",
         defaultMessage:
-          "Everywhere SurfSense can send data. Off blocks the call outright. Nothing is enabled by default.",
+          "Everywhere Notebook can send data. Off blocks the call outright. Nothing is enabled by default.",
       })}
     >
       {destinations.isLoading ? (

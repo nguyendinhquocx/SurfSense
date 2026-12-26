@@ -75,7 +75,7 @@ export function ChangeModelsFolder() {
                   {intl.formatMessage({
                     id: "storage_models_folder_body",
                     defaultMessage:
-                      "Where SurfSense keeps the models you download.",
+                      "Where Notebook keeps the models you download.",
                   })}
                 </AlertDialogDescription>
               </AlertDialogHeader>

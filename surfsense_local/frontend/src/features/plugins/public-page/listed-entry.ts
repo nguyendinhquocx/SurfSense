@@ -1,6 +1,6 @@
 import type { FirstPartyEntry, Plugin, RegistryEntry } from "../api"
 
-/** A plugin as one of the two lists describes it: SurfSense's own, or the registry's. */
+/** A plugin as one of the two lists describes it: Notebook's own, or the registry's. */
 export type ListedEntry = FirstPartyEntry | RegistryEntry
 
 // Only a registry entry says whether it is verified; every first-party entry is SurfSense's.

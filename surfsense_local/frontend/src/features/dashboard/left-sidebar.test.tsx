@@ -35,7 +35,7 @@ describe("LeftSidebar", () => {
   it("keeps the brand, New chat and Chats rows, with the sources slot below", () => {
     render(<LeftSidebar {...baseProps()} />)
 
-    const brand = screen.getByRole("heading", { name: "SurfSense" })
+    const brand = screen.getByRole("heading", { name: "Notebook" })
     expect(brand.className).toContain("brand-wordmark")
     expect(brand.className).toContain("select-none")
 

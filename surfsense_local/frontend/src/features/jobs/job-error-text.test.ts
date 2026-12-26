@@ -32,7 +32,7 @@ describe("job error text", () => {
         refused(403, "egress_disabled", { host: "licenses.example.com" })
       )
     ).toBe(
-      "SurfSense didn’t contact its license server, licenses.example.com. Try again and choose Allow, or allow it in Settings › Network."
+      "Notebook didn’t contact its license server, licenses.example.com. Try again and choose Allow, or allow it in Settings › Network."
     )
     // A refusal that names no host is about SurfSense's own server.
     expect(downloadFailureText(refused(403, "egress_disabled"))).toContain(
@@ -80,32 +80,32 @@ describe("job error text", () => {
       // A deferral with no version: no pack here has the job, and the pack
       // sent for it waits on a run of another job in it.
       deferred:
-        "Security questionnaire comes in the same pack as a job whose run was under way, so it waits. SurfSense tries again once the run ends.",
+        "Security questionnaire comes in the same pack as a job whose run was under way, so it waits. Notebook tries again once the run ends.",
       job_not_included: "Your license doesn’t include Security questionnaire.",
       pack_not_covered:
-        "Security questionnaire comes only in a pack with a job your license doesn’t include, so SurfSense’s license server sent nothing. Contact SurfSense support.",
+        "Security questionnaire comes only in a pack with a job your license doesn’t include, so Notebook’s license server sent nothing. Contact Notebook support.",
       license_not_valid:
-        "SurfSense’s license server didn’t accept this license, so it sent nothing. Check for renewal in Settings › License, or contact SurfSense support.",
+        "Notebook’s license server didn’t accept this license, so it sent nothing. Check for renewal in Settings › License, or contact Notebook support.",
       license_not_found:
-        "SurfSense’s license server has no license with this key.",
+        "Notebook’s license server has no license with this key.",
       needs_newer_app:
-        "Security questionnaire needs a newer version of SurfSense. Update the app, then download it again.",
+        "Security questionnaire needs a newer version of Notebook. Update the app, then download it again.",
       unknown_job:
-        "SurfSense’s license server has no download for Security questionnaire.",
+        "Notebook’s license server has no download for Security questionnaire.",
       rate_limited:
         "Jobs were downloaded too often with this license. Try again in an hour.",
       unavailable:
-        "SurfSense’s license server couldn’t send Security questionnaire. Try again later.",
+        "Notebook’s license server couldn’t send Security questionnaire. Try again later.",
       refused:
-        "The download of Security questionnaire didn’t pass SurfSense’s checks, so it wasn’t installed.",
+        "The download of Security questionnaire didn’t pass Notebook’s checks, so it wasn’t installed.",
       license_outdated:
-        "Your license has changed on SurfSense’s license server. Check for renewal in Settings › License, then download Security questionnaire again.",
+        "Your license has changed on Notebook’s license server. Check for renewal in Settings › License, then download Security questionnaire again.",
       not_written:
-        "SurfSense couldn’t save Security questionnaire on this computer. Check that the disk has room, then try again.",
+        "Notebook couldn’t save Security questionnaire on this computer. Check that the disk has room, then try again.",
     })
     // With a version, the one installed here: a run held back the check.
     expect(outcomeText({ ...outcome("deferred"), version: "0.4.3" }, job)).toBe(
-      "A run of Security questionnaire was under way, so any newer version waits. SurfSense checks again once the run ends."
+      "A run of Security questionnaire was under way, so any newer version waits. Notebook checks again once the run ends."
     )
   })
 
@@ -115,12 +115,12 @@ describe("job error text", () => {
 
     for (const code of ["NOT_A_PACK", "BAD_MANIFEST", "BAD_PATH"])
       expect(text(code)).toBe(
-        "This file isn’t a SurfSense job pack. Choose the job pack’s .zip file."
+        "This file isn’t a Notebook job pack. Choose the job pack’s .zip file."
       )
     // A file past 50 MB is refused before it is sent, so this is a small zip
     // holding more files, or more once extracted, than any pack does.
     expect(text("PACK_TOO_LARGE", 413)).toBe(
-      "This file isn’t a SurfSense job pack. Choose the job pack’s .zip file."
+      "This file isn’t a Notebook job pack. Choose the job pack’s .zip file."
     )
     for (const code of [
       "PACK_NOT_SIGNED",
@@ -130,10 +130,10 @@ describe("job error text", () => {
       "PACK_FILE_CHANGED",
     ])
       expect(text(code)).toBe(
-        "This job pack was changed after SurfSense signed it, or SurfSense didn’t sign it, so it can’t be used."
+        "This job pack was changed after Notebook signed it, or Notebook didn’t sign it, so it can’t be used."
       )
     expect(text("NEEDS_NEWER_APP")).toBe(
-      "This job pack needs a newer version of SurfSense. Update the app, then import it again."
+      "This job pack needs a newer version of Notebook. Update the app, then import it again."
     )
     expect(text("PACK_OLDER", 409)).toBe(
       "A newer version of this job is already installed."
@@ -145,7 +145,7 @@ describe("job error text", () => {
       "A different copy of this version is already installed. Import a newer version instead."
     )
     expect(text("PACK_NOT_WRITTEN", 500)).toBe(
-      "SurfSense couldn’t save the pack on this computer. Check that the disk has room, then try again."
+      "Notebook couldn’t save the pack on this computer. Check that the disk has room, then try again."
     )
   })
 

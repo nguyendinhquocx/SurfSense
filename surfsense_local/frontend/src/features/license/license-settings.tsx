@@ -94,7 +94,7 @@ function notice(
       description: intl.formatMessage({
         id: "license_clock_notice_body",
         defaultMessage:
-          "This computer’s clock is behind the last time SurfSense ran. Set it right to use your license.",
+          "This computer’s clock is behind the last time Notebook ran. Set it right to use your license.",
       }),
     }
   }

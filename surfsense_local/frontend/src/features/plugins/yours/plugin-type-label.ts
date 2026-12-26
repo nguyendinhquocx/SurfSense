@@ -8,7 +8,7 @@ export function pluginTypeLabel(source: Plugin["source"]): string {
     case "first_party":
       return intl.formatMessage({
         id: "plugins_list_first_party_label",
-        defaultMessage: "By SurfSense",
+        defaultMessage: "By Notebook",
       })
     case "registry":
       return intl.formatMessage({

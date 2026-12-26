@@ -119,7 +119,7 @@ export function useChatModels(): YourModels {
             {
               id: "models_your_models_projector_ambiguous_body",
               defaultMessage:
-                "SurfSense cannot safely determine how {projector} should be paired in this folder.",
+                "Notebook cannot safely determine how {projector} should be paired in this folder.",
             },
             { projector: notice.projector }
           ),

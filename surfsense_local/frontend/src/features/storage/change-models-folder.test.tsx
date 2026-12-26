@@ -18,7 +18,7 @@ const READY: PlanResult = {
   status: "ready",
   kind: "models",
   source: "/Users/ana/.surfsense",
-  target: "/Volumes/Big/SurfSense-Models",
+  target: "/Volumes/Big/Notebook-Models",
   neededBytes: 1_100_000_000,
   freeBytes: 212_000_000_000,
   adopt: false,
@@ -81,7 +81,7 @@ describe("ChangeModelsFolder", () => {
     expect(
       screen.getByText(READY.status === "ready" ? READY.source : "")
     ).toBeTruthy()
-    expect(screen.getByText("/Volumes/Big/SurfSense-Models")).toBeTruthy()
+    expect(screen.getByText("/Volumes/Big/Notebook-Models")).toBeTruthy()
     expect(screen.getByText("Needs 1.1 GB212 GB free")).toBeTruthy()
     expect(
       screen.getByText(/The old copy is removed automatically/)

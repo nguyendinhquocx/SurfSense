@@ -120,7 +120,7 @@ function statusOf(plugin: Plugin, unused: boolean) {
         {
           id: "plugins_row_sse_body",
           defaultMessage:
-            "SurfSense no longer supports the older SSE transport. Remove {plugin} and add its Streamable HTTP address, which often ends in /mcp.",
+            "Notebook no longer supports the older SSE transport. Remove {plugin} and add its Streamable HTTP address, which often ends in /mcp.",
         },
         { plugin: plugin.name }
       ),
@@ -153,7 +153,7 @@ function ownAppReason(plugin: Plugin) {
         {
           id: "plugins_row_own_app_refused_body",
           defaultMessage:
-            "{plugin} refused to register SurfSense; it may accept only apps it approved.",
+            "{plugin} refused to register Notebook; it may accept only apps it approved.",
         },
         { plugin: plugin.name }
       )

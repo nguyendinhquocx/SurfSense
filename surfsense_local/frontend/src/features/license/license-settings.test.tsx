@@ -298,7 +298,7 @@ describe("License settings", () => {
           detail: {
             code: "bad_signature",
             message:
-              "This license file was not issued by SurfSense, or it was altered.",
+              "This license file was not issued by Notebook, or it was altered.",
           },
         },
         { status: 422 }
@@ -314,7 +314,7 @@ describe("License settings", () => {
     )
 
     expect((await screen.findByRole("alert")).textContent).toContain(
-      "not issued by SurfSense"
+      "not issued by Notebook"
     )
     expect(screen.getByText("No license on this device")).toBeTruthy()
   })
@@ -581,12 +581,12 @@ describe("Business license", () => {
     [
       "refresh_not_found",
       404,
-      "SurfSense’s license server has no license with this key.",
+      "Notebook’s license server has no license with this key.",
     ],
     [
       "refresh_refused",
       403,
-      "SurfSense’s license server will not renew this license. Contact support.",
+      "Notebook’s license server will not renew this license. Contact support.",
     ],
     [
       "refresh_rate_limited",
@@ -596,17 +596,17 @@ describe("Business license", () => {
     [
       "refresh_unavailable",
       503,
-      "SurfSense’s license server could not send a renewed file; try again later.",
+      "Notebook’s license server could not send a renewed file; try again later.",
     ],
     [
       "refresh_egress_blocked",
       403,
-      "Allow SurfSense’s license server, api.surfsense.com, in Settings › Network, then try again.",
+      "Allow Notebook’s license server, api.surfsense.com, in Settings › Network, then try again.",
     ],
     [
       "bad_signature",
       422,
-      "This license file was not issued by SurfSense, or it was altered.",
+      "This license file was not issued by Notebook, or it was altered.",
     ],
   ])(
     "explains %s in the app’s words and keeps the license",
@@ -648,7 +648,7 @@ describe("Business license", () => {
     )
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Allow SurfSense’s license server, licenses.example.com, in Settings › Network, then try again."
+      "Allow Notebook’s license server, licenses.example.com, in Settings › Network, then try again."
     )
   })
 })
@@ -713,7 +713,7 @@ describe("Checking for a renewal with the license server off", () => {
     await user.click(within(question).getByRole("button", { name: "Cancel" }))
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Allow SurfSense’s license server, api.surfsense.com, in Settings › Network, then try again."
+      "Allow Notebook’s license server, api.surfsense.com, in Settings › Network, then try again."
     )
     expect(switched).toEqual([])
     expect(calls).toEqual([{ method: "POST", body: null }])
@@ -737,14 +737,14 @@ const INSTALLED: PackDownload = {
 const HELD_BACK = {
   license:
     "A run of Security questionnaire was under way, so any newer version waits until the run ends.",
-  row: "A run of Security questionnaire was under way, so any newer version waits. SurfSense checks again once the run ends.",
+  row: "A run of Security questionnaire was under way, so any newer version waits. Notebook checks again once the run ends.",
 }
 
 /** The same, for a job whose pack waits on a run of another of its jobs. */
 const HELD_BACK_WITH_ITS_PACK = {
   license:
     "Security questionnaire comes in the same pack as a job whose run was under way, so it waits until the run ends.",
-  row: "Security questionnaire comes in the same pack as a job whose run was under way, so it waits. SurfSense tries again once the run ends.",
+  row: "Security questionnaire comes in the same pack as a job whose run was under way, so it waits. Notebook tries again once the run ends.",
 }
 
 /** The download's answer while the license server is off in Settings › Network. */
@@ -940,7 +940,7 @@ describe("Jobs on this computer", () => {
 
     await user.click(await screen.findByRole("button", { name: "Download" }))
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "SurfSense’s license server didn’t accept this license, so it sent nothing. Check for renewal in Settings › License, or contact SurfSense support."
+      "Notebook’s license server didn’t accept this license, so it sent nothing. Check for renewal in Settings › License, or contact Notebook support."
     )
     await user.click(screen.getByRole("button", { name: "Check for renewal" }))
 
@@ -981,7 +981,7 @@ describe("Jobs on this computer", () => {
       </>
     )
     const said =
-      "SurfSense’s license server couldn’t send Security questionnaire. Try again later."
+      "Notebook’s license server couldn’t send Security questionnaire. Try again later."
 
     await user.click(await screen.findByRole("button", { name: "Download" }))
     await waitFor(() => expect(screen.getAllByText(said)).toHaveLength(2))
@@ -991,7 +991,7 @@ describe("Jobs on this computer", () => {
     // One offer of a trial stands for both jobs the catalog sells.
     expect(
       await screen.findAllByText(
-        "Jobs come with a SurfSense Business license. Try it free for 14 days."
+        "Jobs come with a Notebook Business license. Try it free for 14 days."
       )
     ).toHaveLength(1)
     expect(screen.queryByText(said)).toBeNull()

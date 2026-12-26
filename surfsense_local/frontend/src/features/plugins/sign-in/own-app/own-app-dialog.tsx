@@ -52,7 +52,7 @@ function why(reason: OwnAppReason, plugin: string): string {
       {
         id: "plugins_own_app_refused_body",
         defaultMessage:
-          "{plugin} refused to register SurfSense; it may accept only apps it approved. Connecting with your own takes a minute.",
+          "{plugin} refused to register Notebook; it may accept only apps it approved. Connecting with your own takes a minute.",
       },
       { plugin }
     )

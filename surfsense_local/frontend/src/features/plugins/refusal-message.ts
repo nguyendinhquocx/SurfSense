@@ -32,7 +32,7 @@ export function refusalMessage(error: unknown) {
         return intl.formatMessage({
           id: "plugins_error_plugin_sse_only",
           defaultMessage:
-            "This server speaks only the older SSE transport, which SurfSense no longer supports. Use its Streamable HTTP address, which often ends in /mcp.",
+            "This server speaks only the older SSE transport, which Notebook no longer supports. Use its Streamable HTTP address, which often ends in /mcp.",
         })
       case "plugin_not_mcp":
         return intl.formatMessage({
@@ -50,7 +50,7 @@ export function refusalMessage(error: unknown) {
         return intl.formatMessage({
           id: "plugins_error_plugin_oauth_refused",
           defaultMessage:
-            "This server’s sign-in refused SurfSense. It may accept only apps it approved; you can try your own registered app below.",
+            "This server’s sign-in refused Notebook. It may accept only apps it approved; you can try your own registered app below.",
         })
       case "plugin_needs_https":
         return intl.formatMessage({
@@ -79,7 +79,7 @@ export function refusalMessage(error: unknown) {
         return intl.formatMessage({
           id: "plugins_error_egress_disabled",
           defaultMessage:
-            "SurfSense isn’t allowed to contact this server. Allow its host to connect it.",
+            "Notebook isn’t allowed to contact this server. Allow its host to connect it.",
         })
     }
   }

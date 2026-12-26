@@ -47,7 +47,7 @@ describe("a contract redline's run", () => {
 
     expect(
       await screen.findByText(
-        /^SurfSense checked 17 review points against your playbook with /
+        /^Notebook checked 17 review points against your playbook with /
       )
     ).toBeTruthy()
     const outcomes = screen.getByRole("list", {

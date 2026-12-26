@@ -116,7 +116,7 @@ function memoryValueText(
       {
         id: "resources_memory_unattributed_aria",
         defaultMessage:
-          "{used, number, ::unit/gigabyte .0} of {total, number, ::unit/gigabyte .0} in use. SurfSense’s share isn’t reported on this system.",
+          "{used, number, ::unit/gigabyte .0} of {total, number, ::unit/gigabyte .0} in use. Notebook’s share isn’t reported on this system.",
       },
       { used: used / GIB, total: total / GIB }
     )
@@ -126,7 +126,7 @@ function memoryValueText(
       {
         id: "resources_memory_gigabytes_aria",
         defaultMessage:
-          "{used, number, ::unit/gigabyte .0} of {total, number, ::unit/gigabyte .0} in use. SurfSense is using {app, number, ::unit/gigabyte .0}.",
+          "{used, number, ::unit/gigabyte .0} of {total, number, ::unit/gigabyte .0} in use. Notebook is using {app, number, ::unit/gigabyte .0}.",
       },
       { used: used / GIB, total: total / GIB, app: app / GIB }
     )
@@ -135,7 +135,7 @@ function memoryValueText(
     {
       id: "resources_memory_megabytes_aria",
       defaultMessage:
-        "{used, number, ::unit/gigabyte .0} of {total, number, ::unit/gigabyte .0} in use. SurfSense is using {app, number, ::unit/megabyte}.",
+        "{used, number, ::unit/gigabyte .0} of {total, number, ::unit/gigabyte .0} in use. Notebook is using {app, number, ::unit/megabyte}.",
     },
     { used: used / GIB, total: total / GIB, app: Math.round(app / MIB) }
   )
@@ -153,7 +153,7 @@ function loadValueText(percent: number | null, app: number | null): string {
       {
         id: "resources_load_unattributed_aria",
         defaultMessage:
-          "{percent, number, ::percent} busy. SurfSense’s share isn’t reported on this system.",
+          "{percent, number, ::percent} busy. Notebook’s share isn’t reported on this system.",
       },
       { percent: percent / 100 }
     )
@@ -162,7 +162,7 @@ function loadValueText(percent: number | null, app: number | null): string {
     {
       id: "resources_load_aria",
       defaultMessage:
-        "{percent, number, ::percent} busy. SurfSense is using {app, number, ::percent}.",
+        "{percent, number, ::percent} busy. Notebook is using {app, number, ::percent}.",
     },
     { percent: percent / 100, app: app / 100 }
   )

@@ -5,7 +5,7 @@ import { requestJson } from "@/lib/api"
 import type { ModelType } from "../../../model-type"
 import type { Connection } from "../api"
 
-/** What SurfSense found of Claude Code on this computer, read live. */
+/** What Notebook found of Claude Code on this computer, read live. */
 export type ClaudeState = "not_installed" | "too_old" | "signed_out" | "ready"
 
 type RefusedHost = { destination: string; host: string }

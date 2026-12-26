@@ -26,7 +26,7 @@ const READY: PlanResult = {
   status: "ready",
   kind: "models",
   source: "C:\\Users\\ana\\.surfsense",
-  target: "D:\\SurfSense-Models",
+  target: "D:\\Notebook-Models",
   neededBytes: 12_000_000_000,
   freeBytes: 212_000_000_000,
   adopt: false,
@@ -63,7 +63,7 @@ describe("StorageSettings", () => {
       {
         ...MOVED_NOTHING,
         models: {
-          path: "D:\\SurfSense-Models",
+          path: "D:\\Notebook-Models",
           isDefault: false,
           connected: true,
           freeBytes: 212_000_000_000,
@@ -72,7 +72,7 @@ describe("StorageSettings", () => {
     )
     render(<StorageSettings />)
 
-    expect(await screen.findByText("D:\\SurfSense-Models")).toBeTruthy()
+    expect(await screen.findByText("D:\\Notebook-Models")).toBeTruthy()
     expect(screen.getByText("C:\\Users\\ana\\.surfsense")).toBeTruthy()
     expect(screen.getByText("212 GB free on this drive")).toBeTruthy()
   })
@@ -88,7 +88,7 @@ describe("StorageSettings", () => {
     await user.click(changeModels!)
 
     expect(await screen.findByText("Move your models?")).toBeTruthy()
-    expect(screen.getByText("D:\\SurfSense-Models")).toBeTruthy()
+    expect(screen.getByText("D:\\Notebook-Models")).toBeTruthy()
     expect(screen.getByText("Needs 12 GB212 GB free")).toBeTruthy()
     expect(screen.getByText("From")).toBeTruthy()
     expect(bridge.choose).toHaveBeenCalledWith("models")
@@ -112,7 +112,7 @@ describe("StorageSettings", () => {
     expect(bridge.start).not.toHaveBeenCalled()
   })
 
-  it("warns that a moved data folder is needed for SurfSense to start", async () => {
+  it("warns that a moved data folder is needed for Notebook to start", async () => {
     stubBridge({
       choose: vi.fn(async () => ({ ...READY, kind: "data" as const })),
     })
@@ -166,7 +166,7 @@ describe("StorageSettings", () => {
       {
         ...MOVED_NOTHING,
         models: {
-          path: "D:\\SurfSense-Models",
+          path: "D:\\Notebook-Models",
           isDefault: false,
           connected: true,
           freeBytes: 1,
@@ -186,7 +186,7 @@ describe("StorageSettings", () => {
       {
         ...MOVED_NOTHING,
         models: {
-          path: "E:\\SurfSense-Models",
+          path: "E:\\Notebook-Models",
           isDefault: false,
           connected: false,
           freeBytes: null,

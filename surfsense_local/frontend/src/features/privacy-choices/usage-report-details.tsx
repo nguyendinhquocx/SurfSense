@@ -35,7 +35,7 @@ export function UsageReportDetails({ state }: { state: PrivacyState }) {
           {
             id: "privacy_choices_usage_report_body",
             defaultMessage:
-              "One report a day goes to {host} as JSON, with no cookies, and during the install’s first week one more each time setup reaches a new step, at most four more. Every value is a range or a fixed word. Like every request it carries your IP address, which the hosting provider’s logs keep for a short time; SurfSense records only the country derived from it.",
+              "One report a day goes to {host} as JSON, with no cookies, and during the install’s first week one more each time setup reaches a new step, at most four more. Every value is a range or a fixed word. Like every request it carries your IP address, which the hosting provider’s logs keep for a short time; Notebook records only the country derived from it.",
           },
           { host }
         )}
@@ -72,7 +72,7 @@ export function UsageReportDetails({ state }: { state: PrivacyState }) {
           {intl.formatMessage({
             id: "privacy_choices_usage_next_report_empty",
             defaultMessage:
-              "SurfSense cannot name this system in a report’s terms, so it sends none from this computer.",
+              "Notebook cannot name this system in a report’s terms, so it sends none from this computer.",
           })}
         </p>
       )}
