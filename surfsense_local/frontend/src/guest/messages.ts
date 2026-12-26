@@ -1,29 +1,58 @@
-import { createIntl, createIntlCache, defineMessages } from 'react-intl'
-import vi from '../../translations/vi.json'
+import { defineMessages } from "react-intl"
+import { intl } from "./intl"
 
 const messages = defineMessages({
-  invite: { id: 'guest_invite', defaultMessage: 'An invitation link is required' },
-  loading: { id: 'guest_loading', defaultMessage: 'Loading…' },
-  unavailable: { id: 'guest_unavailable', defaultMessage: 'This link is no longer available.' },
-  password: { id: 'guest_password', defaultMessage: 'Password' },
-  unlock: { id: 'guest_unlock', defaultMessage: 'Continue' },
-  wrong: { id: 'guest_wrong_password', defaultMessage: 'Incorrect password.' },
-  attempts: { id: 'guest_attempts', defaultMessage: 'Too many attempts. Try again later.' },
-  sources: { id: 'guest_sources', defaultMessage: 'Sources' },
-  noSources: { id: 'guest_no_sources', defaultMessage: 'No sources are ready yet.' },
-  ask: { id: 'guest_ask', defaultMessage: 'Ask about these sources' },
-  send: { id: 'guest_send', defaultMessage: 'Send' },
-  answering: { id: 'guest_answering', defaultMessage: 'Answering…' },
-  busy: { id: 'guest_busy', defaultMessage: 'Busy right now. Try again.' },
-  quota: { id: 'guest_quota', defaultMessage: 'The daily question limit has been reached.' },
-  model: { id: 'guest_model_error', defaultMessage: 'Could not answer. Try again.' },
-  close: { id: 'guest_close', defaultMessage: 'Close' },
-  citation: { id: 'guest_citation', defaultMessage: 'Citation' },
-  download: { id: 'guest_download', defaultMessage: 'Download' },
-  view: { id: 'guest_view', defaultMessage: 'View PDF' },
-  failure: { id: 'guest_failure', defaultMessage: 'Could not load. Try again.' },
-  retry: { id: 'guest_retry', defaultMessage: 'Try again' },
+  invite: {
+    id: "guest_invite_title",
+    defaultMessage: "An invitation link is required",
+  },
+  loading: { id: "guest_loading_status", defaultMessage: "Loading…" },
+  unavailable: {
+    id: "guest_unavailable_title",
+    defaultMessage: "This link is no longer available.",
+  },
+  password: { id: "guest_password_label", defaultMessage: "Password" },
+  unlock: { id: "guest_unlock_button", defaultMessage: "Continue" },
+  wrong: {
+    id: "guest_wrong_password_error",
+    defaultMessage: "Incorrect password.",
+  },
+  attempts: {
+    id: "guest_attempts_error",
+    defaultMessage: "Too many attempts. Try again later.",
+  },
+  sources: { id: "guest_sources_title", defaultMessage: "Sources" },
+  noSources: {
+    id: "guest_no_sources_body",
+    defaultMessage: "No sources are ready yet.",
+  },
+  ask: {
+    id: "guest_ask_placeholder",
+    defaultMessage: "Ask about these sources",
+  },
+  send: { id: "guest_send_button", defaultMessage: "Send" },
+  answering: { id: "guest_answering_status", defaultMessage: "Answering…" },
+  busy: {
+    id: "guest_busy_error",
+    defaultMessage: "Busy right now. Try again.",
+  },
+  quota: {
+    id: "guest_quota_error",
+    defaultMessage: "The daily question limit has been reached.",
+  },
+  model: {
+    id: "guest_model_error",
+    defaultMessage: "Could not answer. Try again.",
+  },
+  close: { id: "guest_close_button", defaultMessage: "Close" },
+  citation: { id: "guest_citation_aria", defaultMessage: "Citation" },
+  download: { id: "guest_download_button", defaultMessage: "Download" },
+  view: { id: "guest_view_button", defaultMessage: "View PDF" },
+  failure: {
+    id: "guest_failure_error",
+    defaultMessage: "Could not load. Try again.",
+  },
+  retry: { id: "guest_retry_button", defaultMessage: "Try again" },
 })
-const locale = navigator.language.toLowerCase().startsWith('en') ? 'en' : 'vi'
-const intl = createIntl({ locale, defaultLocale: 'en', messages: locale === 'vi' ? vi : undefined }, createIntlCache())
-export const t = (key: keyof typeof messages) => intl.formatMessage(messages[key])
+export const t = (key: keyof typeof messages) =>
+  intl.formatMessage(messages[key])

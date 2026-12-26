@@ -1,21 +1,184 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { App } from './app'
-import { guestApi, readStream, readToken } from './api'
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
+import { App } from "./app"
+import { guestApi, readStream, readToken } from "./api"
 
-vi.mock('../features/file-viewers/pdf-viewer', () => ({ PdfViewer: () => <div>PDF</div> }))
-const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
-const share = { name: 'Shared', password_required: false, unlocked: true, allow_download: false }
-beforeEach(() => { sessionStorage.clear(); history.replaceState(null, '', '/s#secret'); vi.restoreAllMocks() })
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+vi.mock("../features/file-viewers/pdf-viewer", () => ({
+  PdfViewer: () => <div>PDF</div>,
+}))
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  })
+const share = {
+  name: "Shared",
+  password_required: false,
+  unlocked: true,
+  allow_download: false,
+}
+beforeEach(() => {
+  sessionStorage.clear()
+  history.replaceState(null, "", "/s#secret")
+  vi.restoreAllMocks()
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
-describe('guest link', () => {
-  it('removes fragment and retains token in session only', () => { expect(readToken()).toBe('secret'); expect(location.hash).toBe(''); expect(sessionStorage.getItem('guest-token')).toBe('secret') })
-  it('sends token only as header', async () => { const fetcher = vi.fn().mockResolvedValue(json(share)); vi.stubGlobal('fetch', fetcher); await guestApi('secret').share(); expect(fetcher.mock.calls[0][0]).toBe('/api/guest/share'); expect((fetcher.mock.calls[0][1].headers as Headers).get('X-Share-Token')).toBe('secret') })
-  it('parses SSE frames across chunks', async () => { const bytes = new TextEncoder().encode('data: {"type":"delta","text":"ok"}\n\ndata: [DONE]\n\n'); const response = new Response(new ReadableStream({ start(c) { c.enqueue(bytes.slice(0, 11)); c.enqueue(bytes.slice(11)); c.close() } })); const frames: unknown[] = []; await readStream(response, f => frames.push(f)); expect(frames).toEqual([{ type: 'delta', text: 'ok' }]) })
-  it('shows invite when there is no token', () => { history.replaceState(null, '', '/'); render(<App />); expect(screen.getByRole('heading').textContent).toMatch(/invitation|link mời/i) })
-  it('shows unavailable for revoked link', async () => { vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ code: 'link_unavailable' }, 404))); render(<App />); expect((await screen.findByRole('heading')).textContent).toMatch(/no longer|không còn/i) })
-  it('prompts for password and reports wrong password', async () => { vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string) => Promise.resolve(path.endsWith('/share') ? json({ ...share, password_required: true, unlocked: false }) : json({ code: 'wrong_password' }, 401)))); render(<App />); const input = await screen.findByLabelText(/password|mật khẩu/i); fireEvent.change(input, { target: { value: 'wrong' } }); fireEvent.submit(input.closest('form')!); expect((await screen.findByRole('alert')).textContent).toMatch(/incorrect|không đúng/i) })
-  it.each(['busy', 'quota_exhausted', 'model_unavailable'])('preserves question after %s', async code => { vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string, init?: RequestInit) => Promise.resolve(path.endsWith('/share') ? json(share) : path.endsWith('/sources') ? json([]) : init?.method === 'POST' ? json({ code }, code === 'model_unavailable' ? 503 : 429) : json([])))); render(<App />); const input = await screen.findByRole('textbox'); fireEvent.change(input, { target: { value: 'Question' } }); fireEvent.submit(input.closest('form')!); await screen.findByRole('alert'); expect((input as HTMLTextAreaElement).value).toBe('Question'); expect(screen.getByText(/no sources|chưa có nguồn/i)).toBeTruthy() })
-  it('streams answer and opens citation', async () => { const citation = { source_id: 1, chunk_id: 7, document_id: 1, start_line: null, end_line: null, title: 'Source' }; const frames = [{type:'accepted',turn_id: 2,created_at:'now'},{type:'citations',items:[citation]},{type:'delta',text:'Answer [citation:7]'},{type:'completed',text:'Answer [citation:7]'}].map(x => `data: ${JSON.stringify(x)}\n\n`).join('') + 'data: [DONE]\n\n'; vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string, init?: RequestInit) => Promise.resolve(path.endsWith('/share') ? json(share) : path.endsWith('/sources') ? json([]) : path.includes('/citations/') ? json({ id:1,title:'Source',chunks:[{id:7,content:'Passage'}] }) : init?.method === 'POST' ? new Response(frames) : json([])))); render(<App />); const input = await screen.findByRole('textbox'); fireEvent.change(input, {target:{value:'Question'}}); fireEvent.submit(input.closest('form')!); await waitFor(() => expect(screen.getByText('Answer')).toBeTruthy()); fireEvent.click(screen.getByRole('button', {name:/citation: Source|trích dẫn: Source/i})); expect(await screen.findByText('Passage')).toBeTruthy() })
+describe("guest link", () => {
+  it("removes fragment and retains token in session only", () => {
+    expect(readToken()).toBe("secret")
+    expect(location.hash).toBe("")
+    expect(sessionStorage.getItem("guest-token")).toBe("secret")
+  })
+  it("sends token only as header", async () => {
+    const fetcher = vi.fn().mockResolvedValue(json(share))
+    vi.stubGlobal("fetch", fetcher)
+    await guestApi("secret").share()
+    expect(fetcher.mock.calls[0][0]).toBe("/api/guest/share")
+    expect(
+      (fetcher.mock.calls[0][1].headers as Headers).get("X-Share-Token")
+    ).toBe("secret")
+  })
+  it("parses SSE frames across chunks", async () => {
+    const bytes = new TextEncoder().encode(
+      'data: {"type":"delta","text":"ok"}\n\ndata: [DONE]\n\n'
+    )
+    const response = new Response(
+      new ReadableStream({
+        start(c) {
+          c.enqueue(bytes.slice(0, 11))
+          c.enqueue(bytes.slice(11))
+          c.close()
+        },
+      })
+    )
+    const frames: unknown[] = []
+    await readStream(response, (f) => frames.push(f))
+    expect(frames).toEqual([{ type: "delta", text: "ok" }])
+  })
+  it("shows invite when there is no token", () => {
+    history.replaceState(null, "", "/")
+    render(<App />)
+    expect(screen.getByRole("heading").textContent).toMatch(
+      /invitation|link mời/i
+    )
+  })
+  it("shows unavailable for revoked link", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(json({ code: "link_unavailable" }, 404))
+    )
+    render(<App />)
+    expect((await screen.findByRole("heading")).textContent).toMatch(
+      /no longer|không còn/i
+    )
+  })
+  it("prompts for password and reports wrong password", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockImplementation((path: string) =>
+          Promise.resolve(
+            path.endsWith("/share")
+              ? json({ ...share, password_required: true, unlocked: false })
+              : json({ code: "wrong_password" }, 401)
+          )
+        )
+    )
+    render(<App />)
+    const input = await screen.findByLabelText(/password|mật khẩu/i)
+    fireEvent.change(input, { target: { value: "wrong" } })
+    fireEvent.submit(input.closest("form")!)
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /incorrect|không đúng/i
+    )
+  })
+  it.each(["busy", "quota_exhausted", "model_unavailable"])(
+    "preserves question after %s",
+    async (code) => {
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockImplementation((path: string, init?: RequestInit) =>
+            Promise.resolve(
+              path.endsWith("/share")
+                ? json(share)
+                : path.endsWith("/sources")
+                  ? json([])
+                  : init?.method === "POST"
+                    ? json({ code }, code === "model_unavailable" ? 503 : 429)
+                    : json([])
+            )
+          )
+      )
+      render(<App />)
+      const input = await screen.findByRole("textbox")
+      fireEvent.change(input, { target: { value: "Question" } })
+      fireEvent.submit(input.closest("form")!)
+      await screen.findByRole("alert")
+      expect((input as HTMLTextAreaElement).value).toBe("Question")
+      expect(screen.getByText(/no sources|chưa có nguồn/i)).toBeTruthy()
+    }
+  )
+  it("streams answer and opens citation", async () => {
+    const citation = {
+      source_id: 1,
+      chunk_id: 7,
+      document_id: 1,
+      start_line: null,
+      end_line: null,
+      title: "Source",
+    }
+    const frames =
+      [
+        { type: "accepted", turn_id: 2, created_at: "now" },
+        { type: "citations", items: [citation] },
+        { type: "delta", text: "Answer [citation:7]" },
+        { type: "completed", text: "Answer [citation:7]" },
+      ]
+        .map((x) => `data: ${JSON.stringify(x)}\n\n`)
+        .join("") + "data: [DONE]\n\n"
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((path: string, init?: RequestInit) =>
+        Promise.resolve(
+          path.endsWith("/share")
+            ? json(share)
+            : path.endsWith("/sources")
+              ? json([])
+              : path.includes("/citations/")
+                ? json({
+                    id: 1,
+                    title: "Source",
+                    chunks: [{ id: 7, content: "Passage" }],
+                  })
+                : init?.method === "POST"
+                  ? new Response(frames)
+                  : json([])
+        )
+      )
+    )
+    render(<App />)
+    const input = await screen.findByRole("textbox")
+    fireEvent.change(input, { target: { value: "Question" } })
+    fireEvent.submit(input.closest("form")!)
+    await waitFor(() => expect(screen.getByText("Answer")).toBeTruthy())
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /citation: Source|trích dẫn: Source/i,
+      })
+    )
+    expect(await screen.findByText("Passage")).toBeTruthy()
+  })
 })

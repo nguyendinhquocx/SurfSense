@@ -1,0 +1,181 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
+import { App } from "./app"
+
+vi.mock("../features/file-viewers/pdf-viewer", () => ({
+  PdfViewer: () => <div>PDF viewer</div>,
+}))
+const json = (value: unknown, status = 200) =>
+  new Response(JSON.stringify(value), {
+    status,
+    headers: { "content-type": "application/json" },
+  })
+const source = { id: 1, title: "Guide.pdf", mime_type: "application/pdf" }
+const citation = {
+  source_id: 1,
+  chunk_id: 2,
+  document_id: 1,
+  title: "Guide.pdf",
+  start_line: 1,
+  end_line: 2,
+}
+const turn = {
+  id: 1,
+  question: "Question",
+  answer: "Answer [citation:2]",
+  citations: [citation],
+  ending: null,
+  created_at: "now",
+}
+function mockApi(allow: boolean, onPost?: () => Response | Promise<Response>) {
+  return vi.fn().mockImplementation((path: string, init?: RequestInit) => {
+    if (path.endsWith("/share"))
+      return Promise.resolve(
+        json({
+          name: "Shared",
+          password_required: false,
+          unlocked: true,
+          allow_download: allow,
+        })
+      )
+    if (path.endsWith("/sources")) return Promise.resolve(json([source]))
+    if (path.includes("/citations/"))
+      return Promise.resolve(
+        json({
+          id: 1,
+          title: "Guide.pdf",
+          chunks: [{ id: 2, content: "Passage" }],
+        })
+      )
+    if (path.endsWith("/original")) return Promise.resolve(new Response("pdf"))
+    if (init?.method === "POST")
+      return Promise.resolve(onPost?.() ?? new Response("data: [DONE]\n\n"))
+    return Promise.resolve(json([turn]))
+  })
+}
+beforeEach(() => {
+  sessionStorage.clear()
+  history.replaceState(null, "", "/s#test")
+  vi.restoreAllMocks()
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+describe("guest states and controls", () => {
+  it("shows loading while share is pending", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {}))
+    )
+    render(<App />)
+    expect(screen.getByRole("status").textContent).toMatch(/loading|đang tải/i)
+  })
+  it("shows answering while stream remains open", async () => {
+    const stream = new ReadableStream({
+      start(c) {
+        c.enqueue(
+          new TextEncoder().encode(
+            'data: {"type":"accepted","turn_id":2,"created_at":"now"}\n\n'
+          )
+        )
+      },
+    })
+    vi.stubGlobal(
+      "fetch",
+      mockApi(true, () => new Response(stream))
+    )
+    render(<App />)
+    const input = await screen.findByRole("textbox")
+    fireEvent.change(input, { target: { value: "Hello" } })
+    fireEvent.submit(input.closest("form")!)
+    expect((await screen.findByRole("status")).textContent).toMatch(
+      /answering|đang trả lời/i
+    )
+  })
+  it("restores the question when the stream fails after it was accepted", async () => {
+    const frames =
+      'data: {"type":"accepted","turn_id":2,"created_at":"now"}' +
+      "\n" +
+      "\n" +
+      'data: {"type":"error","code":"model_unavailable"}' +
+      "\n" +
+      "\n"
+    vi.stubGlobal(
+      "fetch",
+      mockApi(false, () => new Response(frames))
+    )
+    render(<App />)
+    const input = (await screen.findByRole("textbox")) as HTMLTextAreaElement
+    fireEvent.change(input, { target: { value: "Hello" } })
+    fireEvent.submit(input.closest("form")!)
+    await screen.findByRole("alert")
+    expect(input.value).toBe("Hello")
+    expect(screen.queryByText("Hello", { selector: "p" })).toBeNull()
+  })
+  it("sends by clicking the button", async () => {
+    const fetcher = mockApi(false)
+    vi.stubGlobal("fetch", fetcher)
+    render(<App />)
+    const input = await screen.findByRole("textbox")
+    fireEvent.change(input, { target: { value: "Hello" } })
+    fireEvent.click(screen.getByRole("button", { name: /^(send|gửi)$/i }))
+    await waitFor(() =>
+      expect(
+        fetcher.mock.calls.filter(([, init]) => init?.method === "POST")
+      ).toHaveLength(1)
+    )
+  })
+  it.each([true, false])(
+    "only exposes download and PDF when allowed=%s",
+    async (allowed) => {
+      vi.stubGlobal("fetch", mockApi(allowed))
+      render(<App />)
+      await screen.findByRole("textbox")
+      expect(
+        screen.queryByRole("button", { name: /download|tải xuống/i }) !== null
+      ).toBe(allowed)
+      const view = screen.queryByRole("button", { name: /view pdf|xem pdf/i })
+      expect(view !== null).toBe(allowed)
+      if (view) {
+        fireEvent.click(view)
+        expect(await screen.findByText("PDF viewer")).toBeTruthy()
+      }
+    }
+  )
+  it("submits Enter but not Shift+Enter", async () => {
+    const fetcher = mockApi(false)
+    vi.stubGlobal("fetch", fetcher)
+    render(<App />)
+    const input = await screen.findByRole("textbox")
+    fireEvent.change(input, { target: { value: "Hello" } })
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: true })
+    expect(
+      fetcher.mock.calls.filter(([, init]) => init?.method === "POST")
+    ).toHaveLength(0)
+    fireEvent.keyDown(input, { key: "Enter" })
+    await waitFor(() =>
+      expect(
+        fetcher.mock.calls.filter(([, init]) => init?.method === "POST")
+      ).toHaveLength(1)
+    )
+  })
+  it("restores focus to citation trigger on close", async () => {
+    vi.stubGlobal("fetch", mockApi(false))
+    render(<App />)
+    const trigger = await screen.findByRole("button", {
+      name: /citation: Guide|trích dẫn: Guide/i,
+    })
+    trigger.focus()
+    fireEvent.click(trigger)
+    await screen.findByText("Passage")
+    fireEvent.click(screen.getByRole("dialog").querySelector("button")!)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
+  })
+})
