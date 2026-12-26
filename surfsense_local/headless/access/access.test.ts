@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 
+import { GuessLimit } from "./guess-limit.ts"
 import { handOverToApp, setPassword } from "./password-store.ts"
 import { startAccess } from "./server.ts"
 import { verifyAgentToken } from "./token-store.ts"
@@ -27,6 +28,8 @@ type Ask = {
   forwardedMethod?: string
   secret?: string
   signal?: AbortSignal
+  /** What Cloudflare's tunnel puts in CF-Connecting-IP. */
+  visitor?: string
 }
 
 async function serve(
@@ -39,6 +42,7 @@ async function serve(
     agentTokenVerifier?: (dataDir: string, presented: string, nowMs: number) => Promise<boolean>
     onTokenSlotQueued?: () => void
     onTokenSlotAborted?: () => void
+    clientIpHeader?: string
   } = {},
 ) {
   const dataDir = mkdtempSync(join(tmpdir(), "surfsense-access-"))
@@ -52,6 +56,7 @@ async function serve(
     agentTokenVerifier: options.agentTokenVerifier,
     onTokenSlotQueued: options.onTokenSlotQueued,
     onTokenSlotAborted: options.onTokenSlotAborted,
+    clientIpHeader: options.clientIpHeader,
   })
   t.after(() => {
     server.close()
@@ -68,6 +73,7 @@ async function serve(
       "X-Forwarded-Proto": "http",
     }
     if (request.uri) headers["X-Forwarded-Uri"] = request.uri
+    if (request.visitor !== undefined) headers["CF-Connecting-IP"] = request.visitor
     if (request.cookie) headers.Cookie = request.cookie
     if (request.origin) headers.Origin = request.origin
     if (request.authorization) headers.Authorization = request.authorization
@@ -659,4 +665,91 @@ test("the workers' internal routes are refused to every browser, signed in or no
   assert.equal(await verify("/api/internal/events", { cookie }), 403)
   assert.equal(await verify("/%61pi/internal/events", { cookie }), 403)
   assert.equal(await open.verify("/api/internal/events"), 403)
+})
+
+// Behind a tunnel every visitor reaches Caddy from the Docker gateway, so without
+// the tunnel's own header one stranger's failures would lock out everybody.
+const TUNNEL = { clientIpHeader: "cf-connecting-ip", password: PASSWORD, allowedHosts: "notebook.example" }
+const PUBLIC = { host: "notebook.example", client: GATEWAY }
+
+test("behind a tunnel, one visitor's wrong passwords do not lock out another", async (t) => {
+  const { ask } = await serve(t, TUNNEL)
+  const signIn = (visitor: string, password: string) =>
+    ask({ method: "POST", path: "/access/sign-in", ...PUBLIC, visitor, body: { password } }).then((r) => r.status)
+
+  for (let i = 0; i < 5; i++) assert.equal(await signIn("203.0.113.1", "wrong password"), 401)
+
+  assert.equal(await signIn("203.0.113.1", PASSWORD), 429)
+  assert.equal(await signIn("2001:db8::7", PASSWORD), 204)
+})
+
+test("behind a tunnel, one visitor's wrong tokens do not lock out another's token", async (t) => {
+  const { verify } = await serve(t, { ...TUNNEL, agentTokenVerifier: async (_dir, presented) => presented === "good" })
+  const bearer = (visitor: string, token: string) =>
+    verify("/api/workspaces/1/documents", { ...PUBLIC, visitor, authorization: `Bearer ${token}`, forwardedMethod: "GET" })
+
+  for (let i = 0; i < 5; i++) assert.equal(await bearer("203.0.113.1", "bad"), 401)
+
+  assert.equal(await bearer("203.0.113.1", "good"), 401)
+  assert.equal(await bearer("203.0.113.2", "good"), 200)
+})
+
+test("an absent, repeated or junk address never earns fresh guesses", async (t) => {
+  const { ask } = await serve(t, TUNNEL)
+  const signIn = (visitor: string | undefined, password: string) =>
+    ask({ method: "POST", path: "/access/sign-in", ...PUBLIC, visitor, body: { password } }).then((r) => r.status)
+
+  for (const visitor of ["junk-1", "203.0.113.1, 203.0.113.2", "", "junk-2", undefined]) {
+    assert.equal(await signIn(visitor, "wrong password"), 401)
+  }
+
+  assert.equal(await signIn("junk-3", PASSWORD), 429)
+  assert.equal(await signIn(undefined, PASSWORD), 429)
+  assert.equal(await signIn("203.0.113.9", PASSWORD), 204)
+})
+
+test("without the setting, the header is ignored: it cannot be used to dodge the limit", async (t) => {
+  const { ask } = await serve(t, { password: PASSWORD })
+  const signIn = (visitor: string, password: string) =>
+    ask({ method: "POST", path: "/access/sign-in", visitor, body: { password } }).then((r) => r.status)
+
+  for (let i = 0; i < 5; i++) assert.equal(await signIn(`203.0.113.${i}`, "wrong password"), 401)
+
+  assert.equal(await signIn("203.0.113.99", PASSWORD), 429)
+})
+
+test("with the setting, the server itself is still recognised, as the health check needs", async (t) => {
+  const { verify } = await serve(t, TUNNEL)
+
+  assert.equal(await verify("/api/health", { host: "localhost", client: GATEWAY }), 200)
+  assert.equal(await verify("/api/health", { host: "localhost", client: "127.0.0.1" }), 200)
+})
+
+test("one IPv6 subscriber cannot dodge the limit by changing address", async (t) => {
+  const { ask } = await serve(t, TUNNEL)
+  const signIn = (visitor: string, password: string) =>
+    ask({ method: "POST", path: "/access/sign-in", ...PUBLIC, visitor, body: { password } }).then((r) => r.status)
+
+  const sameNetwork = ["2001:db8:1:2::1", "2001:db8:1:2::2", "2001:0db8:0001:0002:aaaa::", "2001:DB8:1:2:0:0:0:5", "2001:db8:1:2:ffff:ffff:ffff:ffff"]
+  for (const visitor of sameNetwork) assert.equal(await signIn(visitor, "wrong password"), 401)
+
+  assert.equal(await signIn("2001:db8:1:2::99", PASSWORD), 429)
+  assert.equal(await signIn("2001:db8:1:3::99", PASSWORD), 204)
+  assert.equal(await signIn("::ffff:203.0.113.5", PASSWORD), 204)
+})
+
+test("the guess table stays bounded, and newcomers past the bound share one limit", () => {
+  const limit = new GuessLimit(3)
+  const now = 1_000_000
+  for (const client of ["a", "b", "c"]) limit.failed(client, now)
+
+  for (let i = 0; i < 5; i++) limit.failed(`newcomer-${i}`, now)
+
+  assert.equal(limit.size, 4)
+  assert.ok(limit.waitSeconds("another-newcomer", now) > 0)
+  assert.equal(limit.waitSeconds("a", now), 0)
+
+  // A minute on, the old entries are dropped and newcomers count alone again.
+  assert.equal(limit.waitSeconds("another-newcomer", now + 61_000), 0)
+  assert.equal(limit.size, 0)
 })

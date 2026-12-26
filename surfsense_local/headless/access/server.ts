@@ -2,7 +2,7 @@
 // request, and the app reaches /access/* for its sign-in screen (ADR 0074).
 import { timingSafeEqual } from "node:crypto"
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http"
-import type { AddressInfo } from "node:net"
+import { isIP, type AddressInfo } from "node:net"
 
 import { agentRouteAllowed } from "./agent-gate.ts"
 import { GuessLimit } from "./guess-limit.ts"
@@ -30,6 +30,11 @@ export type AccessOptions = {
   signInOff: boolean
   gateway: () => string | null
   port?: number
+  /**
+   * The header a proxy in front sets to the visitor's address, lowercase, such as
+   * `cf-connecting-ip`. Only guess limiting reads it. Unset: the address Caddy saw.
+   */
+  clientIpHeader?: string
   /** Test seam: wraps agent token verification (counting/delaying in tests). */
   agentTokenVerifier?: (dataDir: string, presented: string, nowMs: number) => Promise<boolean>
   /** Test seam: notified when a bearer verify actually joins/leaves the slot queue. */
@@ -40,12 +45,38 @@ export type AccessOptions = {
 type Request = {
   host: string | undefined
   client: string
+  /** Whom failed guesses count against. */
+  guesser: string
   secure: boolean
   token: string | undefined
   authorization: string | undefined
 }
 
-function describe(request: IncomingMessage): Request {
+// A tunnel or load balancer in front makes every visitor arrive from one address,
+// and one stranger's wrong passwords would then lock everybody out. Its own header
+// tells them apart. Anything but one address (absent, sent twice, junk) shares a
+// bucket, so a bad value never earns a fresh set of guesses.
+function namedGuesser(value: string | string[] | undefined): string {
+  const address = typeof value === "string" ? value.trim() : ""
+  const family = isIP(address)
+  if (family === 4) return address
+  return family === 6 ? network64(address) : "unverified"
+}
+
+// One IPv6 subscriber holds at least a /64, so counting whole addresses would
+// hand them unlimited guesses. An IPv4 written inside IPv6 counts as itself.
+function network64(address: string): string {
+  const bare = address.split("%")[0].toLowerCase()
+  if (bare.includes(".")) return bare.slice(bare.lastIndexOf(":") + 1)
+  const [head, tail] = bare.split("::")
+  const left = head ? head.split(":") : []
+  const right = tail ? tail.split(":") : []
+  const zeros = tail === undefined ? [] : Array<string>(8 - left.length - right.length).fill("0")
+  const groups = [...left, ...zeros, ...right].slice(0, 4).map((group) => parseInt(group, 16).toString(16))
+  return `${groups.join(":")}::/64`
+}
+
+function describe(request: IncomingMessage, clientIpHeader?: string): Request {
   // Only Caddy reaches this loopback port, and it sets these from the browser's request.
   // The client is the LAST forwarded hop — the address the nearest trusted proxy
   // actually saw; earlier entries arrived from whoever sent them and can be invented.
@@ -54,9 +85,11 @@ function describe(request: IncomingMessage): Request {
     .map((part) => part.trim())
     .filter(Boolean)
   const forwarded = forwardedFor[forwardedFor.length - 1] ?? ""
+  const client = forwarded || request.socket.remoteAddress || ""
   return {
     host: request.headers["x-forwarded-host"]?.toString() ?? request.headers.host,
-    client: forwarded || request.socket.remoteAddress || "",
+    client,
+    guesser: clientIpHeader ? namedGuesser(request.headers[clientIpHeader]) : client,
     secure: request.headers["x-forwarded-proto"] === "https",
     token: readCookie(request.headers.cookie),
     authorization: request.headers.authorization,
@@ -191,7 +224,7 @@ export function startAccess(options: AccessOptions): Promise<Server> {
     // subrequest's own method would misread the original request).
     const method = raw.headers["x-forwarded-method"]?.toString() ?? ""
     if (!/^[A-Z]+$/.test(method)) return end(response, 403)
-    if (tokenGuesses.waitSeconds(request.client, Date.now()) > 0) return end(response, 401)
+    if (tokenGuesses.waitSeconds(request.guesser, Date.now()) > 0) return end(response, 401)
     if (!(await acquireTokenSlot(raw, response))) {
       return response.writableEnded ? undefined : end(response, 401)
     }
@@ -199,7 +232,7 @@ export function startAccess(options: AccessOptions): Promise<Server> {
     try {
       // Re-check after any queue wait: failures recorded meanwhile must shed
       // this request before it burns a scrypt.
-      if (tokenGuesses.waitSeconds(request.client, Date.now()) > 0) return end(response, 401)
+      if (tokenGuesses.waitSeconds(request.guesser, Date.now()) > 0) return end(response, 401)
       validToken = await (options.agentTokenVerifier ?? verifyAgentToken)(
         options.dataDir,
         presented,
@@ -213,10 +246,10 @@ export function startAccess(options: AccessOptions): Promise<Server> {
     }
     // Only completed failures count, so concurrent valid tokens never lock each other out.
     if (!validToken) {
-      tokenGuesses.failed(request.client, Date.now())
+      tokenGuesses.failed(request.guesser, Date.now())
       return end(response, 401)
     }
-    tokenGuesses.succeeded(request.client)
+    tokenGuesses.succeeded(request.guesser)
     return end(response, agentRouteAllowed(method, uri) ? 200 : 403)
   }
 
@@ -224,13 +257,13 @@ export function startAccess(options: AccessOptions): Promise<Server> {
     const record = readPassword(options.dataDir)
     if (record === null) return end(response, 409)
     const now = Date.now()
-    const wait = guesses.waitSeconds(request.client, now)
+    const wait = guesses.waitSeconds(request.guesser, now)
     if (wait > 0) return end(response, 429, { "Retry-After": String(wait) })
     // Counted before the hash, or guesses sent at once all pass the check above.
-    guesses.failed(request.client, now)
+    guesses.failed(request.guesser, now)
     const { password } = await readJson(raw)
     if (typeof password !== "string" || !(await checkPassword(record, password))) return end(response, 401) // pragma: allowlist secret
-    guesses.succeeded(request.client)
+    guesses.succeeded(request.guesser)
     end(response, 204, { "Set-Cookie": cookieHeader(issue(key, record.version, now), request.secure) })
   }
 
@@ -254,12 +287,12 @@ export function startAccess(options: AccessOptions): Promise<Server> {
     // presets SURFSENSE_PASSWORD instead.
     if (record !== null) {
       const now = Date.now()
-      const wait = guesses.waitSeconds(request.client, now)
+      const wait = guesses.waitSeconds(request.guesser, now)
       if (wait > 0) return end(response, 429, { "Retry-After": String(wait) })
-      guesses.failed(request.client, now)
+      guesses.failed(request.guesser, now)
       const current = typeof body.current === "string" ? body.current : ""
       if (!signedIn(request) || !(await checkPassword(record, current))) return end(response, 403)
-      guesses.succeeded(request.client)
+      guesses.succeeded(request.guesser)
     }
     const password = body.password
     if (typeof password !== "string" || password.length < MIN_LENGTH) return end(response, 422) // pragma: allowlist secret
@@ -268,7 +301,7 @@ export function startAccess(options: AccessOptions): Promise<Server> {
   }
 
   const server = createServer(async (raw, response) => {
-    const request = describe(raw)
+    const request = describe(raw, options.clientIpHeader)
     const url = new URL(raw.url ?? "/", "http://access")
     try {
       if (url.pathname === "/verify") {

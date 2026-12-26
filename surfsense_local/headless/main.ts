@@ -103,6 +103,7 @@ if (caddyfile && chatgptCallbackPort) {
     allowedHosts: process.env.SURFSENSE_ALLOWED_HOSTS ?? "",
     signInOff: noSignIn,
     gateway: () => gateway,
+    clientIpHeader: process.env.SURFSENSE_CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,
   })
   if (noSignIn) {
     console.warn(
