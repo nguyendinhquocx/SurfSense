@@ -80,6 +80,7 @@ def import_models() -> None:
     import modules.plugins.bundles.models
     import modules.plugins.installed.models
     import modules.settings.models
+    import modules.shares.models
     import modules.source_roots.models
     import modules.workspaces.models
 

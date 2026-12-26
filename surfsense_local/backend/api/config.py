@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     # Docker only: the public domain the instance has a certificate for, where a
     # plugin sign-in can name the instance's own client document.
     domain: str | None = None
+    # Docker only: where share links point, such as https://notebooklm.example.
+    guest_origin: str = ""
 
     def in_container(self) -> bool:
         return self.runtime == "docker"

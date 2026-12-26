@@ -1,0 +1,425 @@
+"""Answering a visitor's question from the link's sources, and nothing else.
+
+Everything that decides what the model may see happens in one transaction: the
+link, its scope, the history that still counts, the passages, the day's count and
+the record of which documents went in. The record is written before the model is
+called, so a document deleted at any later moment leaves the turn provably stale.
+"""
+
+import asyncio
+import json
+import logging
+from collections.abc import AsyncIterator
+from dataclasses import asdict, dataclass, field
+
+import anyio
+from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy.orm import Session, sessionmaker
+
+from api.dependencies import transact_fresh
+from modules.chat.budget import answer_max_tokens, history_budget
+from modules.chat.history import build_messages
+from modules.chat.models import ChatMessage, MessageRole
+from modules.chat.prompt import (
+    Citation,
+    append_instructions,
+    build_context,
+    resolve_citations,
+)
+from modules.chunks.models import Chunk
+from modules.documents.models import Document
+from modules.embedding.active import EmbeddingNotChosenError, require_active_index
+from modules.guest.errors import GuestError, link_unavailable, model_unavailable
+from modules.llm.activity import ModelBusyError, model_activity, model_key
+from modules.llm.providers.protocols import Generator
+from modules.shares.clock import iso, now, today
+from modules.shares.models import ShareLink, ShareTurn, ShareTurnSource
+from modules.shares.runs import GuestRun, GuestRuns
+from modules.shares.scope import resolved_scope, sort_turns
+from modules.shares.service import MODEL_UNAVAILABLE, guest_model
+from shared.search import Hit, retrieve
+
+logger = logging.getLogger(__name__)
+
+HISTORY_TURNS = 6
+# Passages kept either side of a cited one.
+NEIGHBOURS = 2
+# A reply still unfinished after this gives its place back.
+REPLY_SECONDS = 180.0
+
+
+@dataclass(frozen=True)
+class Prepared:
+    turn_id: int
+    created_at: object
+    share_id: int
+    quota_day: str
+    generator: Generator
+    model: str
+    activity_key: object
+    system: str
+    excerpts: str | None
+    question: str
+    history: list[tuple[str, str]]
+    citations: list[Citation]
+
+
+def prepare(
+    session: Session, share_id: int, visitor: str, question: str, share_of
+) -> Prepared:
+    """One transaction. `share_of` re-reads and re-authorises the link inside it."""
+    share: ShareLink = share_of(session)
+    if share.id != share_id:
+        raise link_unavailable()
+    try:
+        _require_search(session)
+        resolved = guest_model(session, share)
+    except (EmbeddingNotChosenError, *MODEL_UNAVAILABLE) as error:
+        logger.warning("share %s cannot answer: %s", share.id, type(error).__name__)
+        raise model_unavailable() from error
+
+    scope = resolved_scope(session, share)
+    history, sources = _history(session, share, visitor, set(scope.ids))
+    hits = retrieve(session, share.workspace_id, question, scope=scope)
+    grounding = build_context(hits, resolved.tier, scope.counts.indexing)
+    day = _take_question(session, share)
+
+    turn = ShareTurn(
+        share_id=share.id,
+        visitor_hash=visitor,
+        question=question,
+        citations=_snapshots(session, share, grounding.citations, hits),
+        source_count=0,
+        quota_day=day,
+        ending="running",
+    )
+    sources |= {hit.document_id for hit in hits}
+    turn.source_count = len(sources)
+    session.add(turn)
+    session.flush()
+    # A foreign key refuses a document that is gone, which fails the whole turn.
+    session.add_all(
+        ShareTurnSource(turn_id=turn.id, document_id=document_id)
+        for document_id in sources
+    )
+    session.flush()
+    session.refresh(turn)
+    return Prepared(
+        turn_id=turn.id,
+        created_at=turn.created_at,
+        share_id=share.id,
+        quota_day=day,
+        generator=resolved.generator,
+        model=resolved.selection.name,
+        activity_key=model_key(
+            resolved.selection.provider,
+            resolved.selection.name,
+            resolved.selection.connection_id,
+        ),
+        # The link's own instructions; the owner's are the owner's.
+        system=append_instructions(grounding.instruction, share.instructions),
+        excerpts=grounding.excerpts,
+        question=question,
+        history=history,
+        citations=grounding.citations,
+    )
+
+
+def _require_search(session: Session) -> None:
+    # Keep numpy/onnxruntime lazy: only chat and ingestion need this module.
+    from modules.embedding.encoder import missing_files
+
+    if missing_files(require_active_index(session).spec):
+        raise EmbeddingNotChosenError
+
+
+def _history(
+    session: Session, share: ShareLink, visitor: str, allowed: set[int]
+) -> tuple[list[tuple[str, str]], set[int]]:
+    """The visitor's latest answered turns that may still be shown, and the
+    documents they came from, which this turn then depends on too."""
+    turns = list(
+        session.scalars(
+            select(ShareTurn)
+            .where(ShareTurn.share_id == share.id, ShareTurn.visitor_hash == visitor)
+            .order_by(ShareTurn.id)
+        )
+    )
+    kept, visible = sort_turns(session, turns, allowed)
+    usable = [
+        turn
+        for turn in kept
+        if turn.id in visible and turn.ending is None and turn.answer
+    ][-HISTORY_TURNS:]
+    documents = set(
+        session.scalars(
+            select(ShareTurnSource.document_id).where(
+                ShareTurnSource.turn_id.in_([turn.id for turn in usable])
+            )
+        )
+    )
+    return [(turn.question, turn.answer) for turn in usable], documents
+
+
+def _take_question(session: Session, share: ShareLink) -> str:
+    """Count this question against the link's day in one statement."""
+    day = today()
+    taken = session.execute(
+        update(ShareLink)
+        .where(
+            ShareLink.id == share.id,
+            or_(
+                ShareLink.used_on.is_distinct_from(day),
+                ShareLink.used_count < ShareLink.daily_limit,
+            ),
+        )
+        .values(
+            used_count=func.iif(ShareLink.used_on == day, ShareLink.used_count + 1, 1),
+            used_on=day,
+            last_used_at=now(),
+        )
+        .execution_options(synchronize_session=False)
+    ).rowcount
+    if not taken:
+        raise GuestError(429, "quota_exhausted")
+    return day
+
+
+def _snapshots(
+    session: Session, share: ShareLink, citations: list[Citation], hits: list[Hit]
+) -> list[dict]:
+    """Each citable passage with its neighbours, as they read now.
+
+    A chunk id is handed out again after a re-index, so a later click is answered
+    from here and never by looking the id up.
+    """
+    snapshots = []
+    for citation in citations:
+        chunk = session.get(Chunk, citation.chunk_id)
+        document = session.get(Document, citation.document_id)
+        if chunk is None or document is None or chunk.document_id != document.id:
+            continue
+        before = session.scalar(
+            select(func.count())
+            .select_from(Chunk)
+            .where(
+                Chunk.document_id == document.id,
+                or_(
+                    Chunk.position < chunk.position,
+                    and_(Chunk.position == chunk.position, Chunk.id < chunk.id),
+                ),
+            )
+        )
+        total = session.scalar(
+            select(func.count())
+            .select_from(Chunk)
+            .where(Chunk.document_id == document.id)
+        )
+        start = max(0, before - NEIGHBOURS)
+        window = session.scalars(
+            select(Chunk)
+            .where(Chunk.document_id == document.id)
+            .order_by(Chunk.position, Chunk.id)
+            .offset(start)
+            .limit(before + NEIGHBOURS + 1 - start)
+        )
+        snapshots.append(
+            {
+                **asdict(citation),
+                "used": False,
+                "passage": {
+                    "id": document.id,
+                    "title": document.title,
+                    "document_type": document.document_type.value,
+                    "workspace_id": share.workspace_id,
+                    "chunks": [
+                        {
+                            "id": row.id,
+                            "content": row.content,
+                            "position": row.position,
+                            "start_line": row.start_line,
+                            "end_line": row.end_line,
+                        }
+                        for row in window
+                    ],
+                    "total_chunks": total,
+                    "chunk_start_index": start,
+                },
+            }
+        )
+    return snapshots
+
+
+def public_citation(entry: dict) -> dict:
+    return {
+        key: value for key, value in entry.items() if key not in ("used", "passage")
+    }
+
+
+@dataclass
+class Reply:
+    """A turn being answered; `settle` records how it ended, exactly once."""
+
+    prepared: Prepared
+    run: GuestRun
+    runs: GuestRuns
+    sessions: sessionmaker[Session]
+    parts: list[str] = field(default_factory=list)
+    ending: str | None = "stopped"
+    model_failed: bool = False
+    holds_model: bool = False
+    saved: bool = False
+
+    async def acquire_model(self) -> None:
+        try:
+            await model_activity.acquire_use(self.prepared.activity_key)
+        except ModelBusyError as error:
+            self.model_failed, self.ending = True, "error"
+            raise GuestError(429, "busy") from error
+        self.holds_model = True
+
+    async def settle(self) -> None:
+        if self.saved:
+            return
+        self.saved = True
+        await transact_fresh(self.sessions, _save, self)
+
+    async def close(self) -> None:
+        """Record the turn and give its places back, however the request ended."""
+        with anyio.CancelScope(shield=True):
+            try:
+                await self.settle()
+            finally:
+                if self.holds_model:
+                    self.holds_model = False
+                    await model_activity.release_use(self.prepared.activity_key)
+                self.runs.finish(self.run)
+
+    async def frames(self) -> AsyncIterator[bytes]:
+        prepared = self.prepared
+        if self.run.stopped.is_set():
+            yield _frame({"type": "error", "code": "link_unavailable"})
+            yield _DONE
+            return
+        yield _frame(
+            {
+                "type": "accepted",
+                "turn_id": prepared.turn_id,
+                "created_at": iso(prepared.created_at),
+            }
+        )
+        yield _frame(
+            {
+                "type": "citation-catalog",
+                "items": [asdict(citation) for citation in prepared.citations],
+            }
+        )
+        try:
+            async for text in self._deltas():
+                if self.run.stopped.is_set():
+                    break
+                self.parts.append(text)
+                yield _frame({"type": "delta", "text": text})
+        except Exception as error:
+            # The type only: a provider's message can carry its address or key.
+            logger.warning(
+                "share %s reply failed: %s", prepared.share_id, type(error).__name__
+            )
+            self.model_failed, self.ending = True, "error"
+            await self.settle()
+            yield _frame({"type": "error", "code": "model_unavailable"})
+            yield _DONE
+            return
+        if self.run.stopped.is_set():
+            await self.settle()
+            yield _frame({"type": "error", "code": "link_unavailable"})
+            yield _DONE
+            return
+        self.ending = None
+        await self.settle()
+        answer, used = resolve_citations("".join(self.parts), prepared.citations)
+        if used:
+            yield _frame(
+                {"type": "citations", "items": [asdict(citation) for citation in used]}
+            )
+        yield _frame({"type": "completed", "text": answer})
+        yield _DONE
+
+    async def _deltas(self) -> AsyncIterator[str]:
+        prepared = self.prepared
+        history = [
+            ChatMessage(role=role, content={"text": text})
+            for question, answer in prepared.history
+            for role, text in (
+                (MessageRole.USER, question),
+                (MessageRole.ASSISTANT, answer),
+            )
+        ]
+        prompt = await build_messages(
+            prepared.system,
+            history,
+            prepared.question,
+            excerpts=prepared.excerpts,
+            history_budget=history_budget(None),
+        )
+        stream = prepared.generator.chat_deltas(
+            prepared.model,
+            prompt.messages,
+            max_tokens=answer_max_tokens(None),
+            reasoning=None,
+            conversation=f"notebook-share-{prepared.share_id}-{self.run.visitor[:8]}",
+        ).__aiter__()
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + REPLY_SECONDS
+        try:
+            while True:
+                try:
+                    delta = await asyncio.wait_for(
+                        anext(stream), max(0.0, deadline - loop.time())
+                    )
+                except StopAsyncIteration:
+                    return
+                # A model's thinking and its progress are not the visitor's to see.
+                if delta.reasoning or delta.text == "":
+                    continue
+                if delta.progress is not None or delta.plan_usage is not None:
+                    continue
+                yield delta.text
+        finally:
+            with anyio.CancelScope(shield=True):
+                await stream.aclose()
+
+
+def _save(session: Session, reply: Reply) -> None:
+    prepared = reply.prepared
+    turn = session.get(ShareTurn, prepared.turn_id)
+    # The link may have been revoked, taking its turns with it.
+    if turn is None:
+        return
+    answer, used = resolve_citations("".join(reply.parts), prepared.citations)
+    cited = {citation.chunk_id for citation in used}
+    turn.answer = answer
+    turn.citations = [
+        {**entry, "used": entry["chunk_id"] in cited} for entry in turn.citations
+    ]
+    turn.ending = reply.ending
+    # A model that failed before its first word costs the visitor nothing.
+    if reply.model_failed and not reply.parts and not turn.refunded:
+        turn.refunded = True
+        session.execute(
+            update(ShareLink)
+            .where(
+                ShareLink.id == prepared.share_id,
+                ShareLink.used_on == prepared.quota_day,
+                ShareLink.used_count > 0,
+            )
+            .values(used_count=ShareLink.used_count - 1)
+            .execution_options(synchronize_session=False)
+        )
+
+
+_DONE = b"data: [DONE]\n\n"
+
+
+def _frame(payload: dict) -> bytes:
+    return f"data: {json.dumps(payload)}\n\n".encode()

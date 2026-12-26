@@ -4,7 +4,9 @@ import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, Response, status
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session, sessionmaker
@@ -48,6 +50,10 @@ from modules.events.broker import EventBroker
 from modules.events.router import router as events_router
 from modules.folders.finish_deletes import finish_interrupted_deletes
 from modules.folders.router import router as folders_router
+from modules.guest.auth import GuessLimit, PasswordChecks
+from modules.guest.errors import GuestError
+from modules.guest.router import guest_error
+from modules.guest.router import router as guest_router
 from modules.health.router import router as health_router
 from modules.jobs.packs.bundled_packs import install_bundled_packs
 from modules.jobs.packs.delivery.delivery_schedule import delivering_daily
@@ -86,6 +92,8 @@ from modules.plugins.routes import router as plugins_router
 from modules.resource_usage.router import router as resource_usage_router
 from modules.runtime_packs.office.router import router as office_pack_router
 from modules.settings.router import router as settings_router
+from modules.shares.router import router as shares_router
+from modules.shares.runs import GuestRuns
 from modules.source_scope.router import router as source_scope_router
 from modules.usage_statistics.activity_counts import begin_counting
 from modules.usage_statistics.kept import usage_statistics_kept
@@ -120,6 +128,32 @@ class MarkRequest:
 
 
 logger = logging.getLogger(__name__)
+
+
+class GuestBoundary:
+    """What came through the guest listener reaches the guest routes and nothing
+    else. Caddy sets the mark; it already refuses other paths, and this holds if
+    its rules ever slip."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        marked = scope["type"] == "http" and any(
+            name == b"x-notebook-guest" for name, _ in scope["headers"]
+        )
+        if marked and not scope["path"].startswith("/guest/"):
+            refusal = JSONResponse({"code": "not_found"}, status_code=404)
+            await refusal(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+async def invalid_request(request: Request, error: RequestValidationError) -> Response:
+    # FastAPI's own answer repeats what was sent; a visitor gets only a code.
+    if request.url.path.startswith("/guest/"):
+        return JSONResponse({"code": "invalid"}, status_code=422)
+    return await request_validation_exception_handler(request, error)
 
 
 @asynccontextmanager
@@ -262,6 +296,8 @@ def create_app() -> FastAPI:
     app = FastAPI(title="SurfSense Community Local", lifespan=lifespan)
     app.add_middleware(MarkRequest)
     add_cors(app, get_settings())
+    # Added last, so it is the first thing a request meets.
+    app.add_middleware(GuestBoundary)
     app.state.broker = EventBroker()  # No benefits from lifespan hooks.
     app.state.chat_runs = ChatRuns()
     app.state.local_admission = LocalAdmission()
@@ -271,6 +307,9 @@ def create_app() -> FastAPI:
     )
     # Written into opencode's configuration; this process's turns only.
     app.state.agent_launch_key = mint_launch_key()
+    app.state.guest_runs = GuestRuns()
+    app.state.guest_guesses = GuessLimit()
+    app.state.guest_password_checks = PasswordChecks()
     app.include_router(health_router)
     app.include_router(settings_router)
     app.include_router(workspaces_router)
@@ -285,6 +324,8 @@ def create_app() -> FastAPI:
     app.include_router(chat_router)
     app.include_router(chat_runs_router)
     app.include_router(source_scope_router)
+    app.include_router(shares_router)
+    app.include_router(guest_router)
     app.include_router(artifacts_router)
     app.include_router(podcast_router)
     app.include_router(refine_router)
@@ -322,6 +363,8 @@ def create_app() -> FastAPI:
     app.add_exception_handler(UnreadableSecretError, unreadable_secret)
     app.add_exception_handler(ClaudeTooOldError, claude_too_old)
     app.add_exception_handler(ClaudeSignInRequiredError, claude_sign_in_required)
+    app.add_exception_handler(GuestError, guest_error)
+    app.add_exception_handler(RequestValidationError, invalid_request)
     return app
 
 
