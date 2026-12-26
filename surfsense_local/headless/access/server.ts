@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { isIP, type AddressInfo } from "node:net"
 
 import { agentRouteAllowed } from "./agent-gate.ts"
+import { csrfAllowed } from "./csrf.ts"
 import { GuessLimit } from "./guess-limit.ts"
 import { hostName, isHostRequest } from "./host-request.ts"
 import { checkPassword, MIN_LENGTH, readPassword, setPassword } from "./password-store.ts"
@@ -93,17 +94,6 @@ function describe(request: IncomingMessage, clientIpHeader?: string): Request {
     secure: request.headers["x-forwarded-proto"] === "https",
     token: readCookie(request.headers.cookie),
     authorization: request.headers.authorization,
-  }
-}
-
-/** A cross-site page posting a sign-in or sign-out is refused; a browser always sends Origin here. */
-function sameOrigin(request: IncomingMessage, host: string | undefined): boolean {
-  const origin = request.headers.origin
-  if (!origin) return true
-  try {
-    return new URL(origin).host === (host ?? "")
-  } catch {
-    return false
   }
 }
 
@@ -305,6 +295,7 @@ export function startAccess(options: AccessOptions): Promise<Server> {
     const url = new URL(raw.url ?? "/", "http://access")
     try {
       if (url.pathname === "/verify") {
+        if (!csrfAllowed(raw.headers["x-forwarded-method"]?.toString() ?? "", raw.headers.origin, raw.headers["sec-fetch-site"]?.toString(), raw.headers["x-forwarded-proto"]?.toString(), raw.headers["x-forwarded-host"]?.toString())) return end(response, 403)
         const bearer = parseBearer(request.authorization)
         if (bearer !== undefined && !options.signInOff) {
           return await agentGate(raw, response, request, bearer)
@@ -323,6 +314,7 @@ export function startAccess(options: AccessOptions): Promise<Server> {
         response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" })
         return response.end("SurfSense does not answer on this address. Add it to SURFSENSE_ALLOWED_HOSTS.\n")
       }
+      if (url.pathname.startsWith("/access/") && !csrfAllowed(raw.method ?? "", raw.headers.origin, raw.headers["sec-fetch-site"]?.toString(), raw.headers["x-forwarded-proto"]?.toString() ?? (request.secure ? "https" : "http"), request.host)) return end(response, 403)
       if (url.pathname === "/access/state" && raw.method === "GET") {
         const record = readPassword(options.dataDir)
         return end(response, 200, {}, {
@@ -373,7 +365,6 @@ export function startAccess(options: AccessOptions): Promise<Server> {
         }
       }
       if (raw.method !== "POST") return end(response, 405)
-      if (!sameOrigin(raw, request.host)) return end(response, 403)
       const fromHost = isHostRequest(request.host, request.client, options.gateway())
       if (!fromHost && !allowedHost(request.host, allowedHosts)) return end(response, 403)
       if (url.pathname === "/access/sign-in") return await signIn(raw, response, request)

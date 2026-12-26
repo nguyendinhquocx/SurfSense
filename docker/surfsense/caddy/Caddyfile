@@ -11,3 +11,7 @@
 	# In order, as written: the access check runs before any route.
 	import routes.caddy
 }
+
+:8081 {
+	import guest.caddy
+}

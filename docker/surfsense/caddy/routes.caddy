@@ -1,6 +1,7 @@
 # The app's routes, the same in every mode: plain HTTP, a LAN with Caddy's own
 # certificates, or a public domain (docs/architecture/docker.md).
 route {
+	request_header -X-Notebook-Guest
 	import access.caddy
 
 	# Workers reach these on loopback; never through the listener.

@@ -22,7 +22,7 @@ COPY surfsense_local/frontend/ ./
 # One version with the desktop app; About shows it, as Electron's does there.
 COPY surfsense_local/VERSION ../VERSION
 RUN VITE_API_BASE=/api VITE_SURFSENSE_RUNTIME=docker \
-    VITE_SURFSENSE_VERSION="$(cat ../VERSION)" pnpm build
+    VITE_SURFSENSE_VERSION="$(cat ../VERSION)" pnpm build && pnpm build:guest
 
 # The dev stack's Vite (dev/compose.yml): the source and node_modules are mounted
 # in, as uid 1000, so what it writes to the checkout stays the developer's.
@@ -152,5 +152,6 @@ CMD ["node", "/app/surfsense_local/headless/main.ts"]
 
 FROM app AS runtime
 COPY --from=frontend /src/surfsense_local/frontend/dist/ /app/surfsense_local/frontend/dist/
+COPY --from=frontend /src/surfsense_local/frontend/dist-guest/ /app/surfsense_local/frontend/dist-guest/
 # The installer reports the version it started.
 COPY surfsense_local/VERSION /app/VERSION

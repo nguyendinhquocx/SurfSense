@@ -26,6 +26,7 @@ type Ask = {
   body?: unknown
   authorization?: string
   forwardedMethod?: string
+  fetchSite?: string
   secret?: string
   signal?: AbortSignal
   /** What Cloudflare's tunnel puts in CF-Connecting-IP. */
@@ -77,7 +78,8 @@ async function serve(
     if (request.cookie) headers.Cookie = request.cookie
     if (request.origin) headers.Origin = request.origin
     if (request.authorization) headers.Authorization = request.authorization
-    if (request.forwardedMethod) headers["X-Forwarded-Method"] = request.forwardedMethod
+    if (request.path === "/verify" && request.forwardedMethod !== "") headers["X-Forwarded-Method"] = request.forwardedMethod ?? "GET"
+    if (request.fetchSite) headers["Sec-Fetch-Site"] = request.fetchSite
     if (request.secret) headers["X-SurfSense-Internal-Secret"] = request.secret
     if (request.body !== undefined) headers["Content-Type"] = "application/json"
     const response = await fetch(`http://127.0.0.1:${port}${request.path}`, {
@@ -93,6 +95,22 @@ async function serve(
     ask({ path: "/verify", uri, ...rest }).then((r) => r.status)
   return { ask, verify, dataDir }
 }
+
+test("CSRF protects owner verify, bearer and access endpoints", async (t) => {
+  const { ask, verify } = await serve(t, { signInOff: true })
+  for (const origin of ["null", "http://evil.example", "https://localhost:4929", "http://localhost:4929/path"]) {
+    assert.equal(await verify("/api/test", { forwardedMethod: "POST", origin }), 403)
+    assert.equal((await ask({ path: "/access/sign-out", method: "POST", origin })).status, 403)
+  }
+  for (const fetchSite of ["same-site", "cross-site"]) {
+    assert.equal(await verify("/api/test", { forwardedMethod: "POST", fetchSite }), 403)
+    assert.equal((await ask({ path: "/access/sign-out", method: "POST", fetchSite })).status, 403)
+  }
+  assert.equal(await verify("/api/test", { forwardedMethod: "POST", origin: "http://localhost:4929" }), 200)
+  assert.equal(await verify("/api/test", { forwardedMethod: "POST" }), 200)
+  assert.equal(await verify("/api/test", { forwardedMethod: "" }), 403)
+  assert.equal((await ask({ path: "/access/sign-out", method: "POST", origin: "http://localhost:4929" })).status, 204)
+})
 
 const LAN = { host: "surfsense.lan", client: "192.168.1.30" }
 
@@ -648,7 +666,8 @@ test("a token with a corrupt expiry timestamp fails closed with 503", async (t) 
 test("a missing or malformed forwarded method fails closed for agent tokens", async (t) => {
   const { ask, verify, dataDir } = await serve(t, { password: PASSWORD })
   const { token } = await createToken(ask, dataDir)
-  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}` }), 403)
+  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "" }), 403)
+  assert.equal(await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "POST", origin: "http://evil.example" }), 403)
   assert.equal(
     await verify("/api/workspaces/1/documents", { authorization: `Bearer ${token}`, forwardedMethod: "get stuff" }),
     403,

@@ -1,0 +1,33 @@
+# This listener has no access to the owner build or owner routes.
+route {
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+		Referrer-Policy no-referrer
+		X-Robots-Tag noindex
+		X-Content-Type-Options nosniff
+	}
+	request_header -X-Notebook-Guest
+	handle /api/guest/* {
+		header Cache-Control no-store
+		uri strip_prefix /api
+		reverse_proxy 127.0.0.1:{$SURFSENSE_API_PORT} {
+			header_up -X-Notebook-Guest
+			header_up X-Notebook-Guest 1
+			flush_interval -1
+		}
+	}
+	@page path / /s
+	handle @page {
+		root * {$SURFSENSE_GUEST_DIR:/app/surfsense_local/frontend/dist-guest}
+		rewrite * /guest.html
+		file_server
+	}
+	@assets path /assets/* /favicon.svg
+	handle @assets {
+		@maps path *.map
+		respond @maps 404
+		root * {$SURFSENSE_GUEST_DIR:/app/surfsense_local/frontend/dist-guest}
+		file_server
+	}
+	respond 404
+}
