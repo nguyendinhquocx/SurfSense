@@ -65,6 +65,7 @@ import type { ModelSelection } from "@/features/models/selection/api"
 import { EmbeddingSettings } from "@/features/embedding/embedding-settings"
 import { ReportIssueSettings } from "@/features/feedback/report-issue-settings"
 import { ResourceSettings } from "@/features/resources/resource-settings"
+import { ShareSettings } from "@/features/shares/share-settings"
 import { SearchServerSetting } from "@/features/sources/web/search-server-setting"
 import { intl } from "@/i18n/intl"
 import { cn } from "@/lib/utils"
@@ -90,6 +91,7 @@ type SettingsNavItem = {
 
 export type SettingsSectionId =
   | "general"
+  | "shares"
   | "instructions"
   | "chat-models"
   | "image-models"
@@ -121,8 +123,7 @@ function GeneralSettings({
       })}
       description={intl.formatMessage({
         id: "settings_general_body",
-        defaultMessage:
-          "Manage how Notebook looks and behaves on this device.",
+        defaultMessage: "Manage how Notebook looks and behaves on this device.",
       })}
     >
       <div className="flex items-center justify-between gap-8">
@@ -247,6 +248,7 @@ function GeneralSettings({
 // Add future settings pages here; the dialog navigation is generated from this list.
 const ALL_SECTIONS = [
   { id: "general", group: "settings", icon: Settings2Icon },
+  { id: "shares", group: "settings", icon: LockPasswordIcon },
   { id: "instructions", group: "settings", icon: Chat01Icon },
   { id: "access", group: "settings", icon: LockPasswordIcon },
   { id: "license", group: "settings", icon: LicenseIcon },
@@ -302,6 +304,8 @@ const GROUP_LABELS: Record<SettingsNavItem["group"], () => string> = {
 }
 
 const SECTION_LABELS: Record<SettingsSectionId, () => string> = {
+  shares: () =>
+    intl.formatMessage({ id: "share_settings_title", defaultMessage: "Links" }),
   general: () =>
     intl.formatMessage({
       id: "settings_nav_general_label",
@@ -397,8 +401,7 @@ const SECTION_LABELS: Record<SettingsSectionId, () => string> = {
 type DocumentOverflowX = { root: string; body: string }
 
 type PendingSettingsAction =
-  | { kind: "close" }
-  | { kind: "section"; section: SettingsSectionId }
+  { kind: "close" } | { kind: "section"; section: SettingsSectionId }
 
 export function SettingsDialog({
   open,
@@ -576,6 +579,7 @@ export function SettingsDialog({
             {activeSection.id === "general" ? (
               <GeneralSettings onImported={onImported} />
             ) : null}
+            {activeSection.id === "shares" ? <ShareSettings /> : null}
             {activeSection.id === "instructions" ? (
               <InstructionsSettings
                 key={instructionsResetKey}

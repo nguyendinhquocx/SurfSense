@@ -123,7 +123,7 @@ describe("SettingsDialog", () => {
 
     const groups = {
       // License only while licensing runs, which no release does (ADR 0092).
-      Settings: ["General", "Instructions", "Plugins"],
+      Settings: ["General", "Links", "Instructions", "Plugins"],
       Models: [
         "Text gen",
         "Image gen",
@@ -145,8 +145,8 @@ describe("SettingsDialog", () => {
   })
 
   it.each([
-    [true, ["General", "Instructions", "License", "Plugins"]],
-    [false, ["General", "Instructions", "Plugins"]],
+    [true, ["General", "Links", "Instructions", "License", "Plugins"]],
+    [false, ["General", "Links", "Instructions", "Plugins"]],
   ])(
     "lists License only while licensing runs (%s)",
     async (licensing, shown) => {
@@ -488,7 +488,7 @@ describe("SettingsDialog in the Docker image", { tags: ["docker"] }, () => {
     const nav = screen.getByRole("navigation", { name: "Settings" })
     expect(
       Array.from(nav.querySelectorAll("button"), (b) => b.textContent)
-    ).toEqual(["General", "Instructions", "Access", "Plugins"])
+    ).toEqual(["General", "Links", "Instructions", "Access", "Plugins"])
   })
 })
 
