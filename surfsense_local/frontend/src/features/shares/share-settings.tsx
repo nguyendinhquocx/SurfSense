@@ -14,18 +14,47 @@ import { SettingsSection } from "@/features/settings/settings-section"
 import { intl } from "@/i18n/intl"
 import { deleteShare, listShares, updateShare, type ShareRead } from "./api"
 import { ShareTurns } from "./share-turns"
+import { ShareDialog } from "./share-dialog"
+import { sharesChanged } from "./use-shared-marks"
+import { listDocuments } from "@/features/sources/api"
+import { listFolders } from "@/features/sources/tree/folders-api"
+import {
+  indexSources,
+  type SourceIndex,
+} from "@/features/sources/tree/source-index"
 
-export function ShareSettings() {
+export function ShareSettings({
+  workspaceId = 1,
+  onOpenModels = () => undefined,
+}: {
+  workspaceId?: number
+  onOpenModels?: () => void
+}) {
   const [links, setLinks] = useState<ShareRead[] | null>(null)
   const [error, setError] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
   const [pending, setPending] = useState(false)
   const [revoke, setRevoke] = useState<ShareRead | null>(null)
   const [view, setView] = useState<ShareRead | null>(null)
   const [copied, setCopied] = useState<number | null>(null)
   const [reload, setReload] = useState(0)
+  const [editId, setEditId] = useState<number | null>(null)
+  const [index, setIndex] = useState<SourceIndex | null>(null)
   useEffect(() => {
     let active = true
-    setError(false)
+    Promise.all([listFolders(workspaceId), listDocuments(workspaceId)])
+      .then(([folders, documents]) => {
+        if (active) setIndex(indexSources(folders, documents))
+      })
+      .catch(() => {
+        if (active) setError(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [workspaceId])
+  useEffect(() => {
+    let active = true
     listShares()
       .then((result) => {
         if (active) setLinks(result)
@@ -47,6 +76,7 @@ export function ShareSettings() {
         (items) =>
           items?.map((item) => (item.id === link.id ? next : item)) ?? null
       )
+      sharesChanged()
     } catch {
       setError(true)
     } finally {
@@ -63,6 +93,7 @@ export function ShareSettings() {
         (items) => items?.filter((item) => item.id !== revoke.id) ?? null
       )
       setRevoke(null)
+      sharesChanged()
     } catch {
       setError(true)
     } finally {
@@ -72,16 +103,15 @@ export function ShareSettings() {
   async function copy(link: ShareRead) {
     if (!link.link) return
     try {
-      await navigator.clipboard.writeText(
-        new URL(link.link, window.location.origin).href
-      )
+      await navigator.clipboard.writeText(link.link)
+      setCopyFailed(false)
       setCopied(link.id)
       window.setTimeout(
         () => setCopied((current) => (current === link.id ? null : current)),
         2000
       )
     } catch {
-      setError(true)
+      setCopyFailed(true)
     }
   }
   const title = intl.formatMessage({
@@ -94,7 +124,7 @@ export function ShareSettings() {
       back={view ? { label: title, onClick: () => setView(null) } : undefined}
     >
       {view ? (
-        <ShareTurns shareId={view.id} />
+        <ShareTurns key={view.id} shareId={view.id} />
       ) : (
         <div className="space-y-5">
           {error && (
@@ -103,18 +133,33 @@ export function ShareSettings() {
                 id: "share_error",
                 defaultMessage: "Something went wrong. Try again.",
               })}{" "}
-              <Button variant="ghost" onClick={() => setReload((n) => n + 1)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setError(false)
+                  setReload((n) => n + 1)
+                }}
+              >
                 {intl.formatMessage({
-                  id: "share_retry",
+                  id: "share_retry_button",
                   defaultMessage: "Try again",
                 })}
               </Button>
             </p>
           )}
+          {copyFailed && (
+            <p role="alert">
+              {intl.formatMessage({
+                id: "share_copy_error",
+                defaultMessage:
+                  "Could not copy. Select the link and copy it manually.",
+              })}
+            </p>
+          )}
           {!links && !error && (
             <p role="status">
               {intl.formatMessage({
-                id: "share_loading",
+                id: "share_loading_status",
                 defaultMessage: "Loading…",
               })}
             </p>
@@ -133,7 +178,7 @@ export function ShareSettings() {
               <p className="text-muted-foreground">
                 {intl.formatMessage(
                   {
-                    id: "share_usage",
+                    id: "share_usage_status",
                     defaultMessage:
                       "{sources} sources · {used}/{limit} questions today",
                   },
@@ -147,19 +192,17 @@ export function ShareSettings() {
               {!link.model_available && (
                 <p>
                   {intl.formatMessage({
-                    id: "share_model_unavailable",
+                    id: "share_model_unavailable_status",
                     defaultMessage: "Model unavailable",
                   })}
                 </p>
               )}
               {link.link ? (
-                <p className="break-all select-text">
-                  {new URL(link.link, window.location.origin).href}
-                </p>
+                <p className="break-all select-text">{link.link}</p>
               ) : (
                 <p>
                   {intl.formatMessage({
-                    id: "share_secret_lost",
+                    id: "share_secret_lost_error",
                     defaultMessage:
                       "This link cannot be copied because the installation secret was lost.",
                   })}
@@ -171,7 +214,7 @@ export function ShareSettings() {
                     {copied === link.id
                       ? "✓"
                       : intl.formatMessage({
-                          id: "share_copy",
+                          id: "share_copy_button",
                           defaultMessage: "Copy",
                         })}
                   </Button>
@@ -183,17 +226,27 @@ export function ShareSettings() {
                 >
                   {link.enabled
                     ? intl.formatMessage({
-                        id: "share_disable",
+                        id: "share_pause_button",
                         defaultMessage: "Pause",
                       })
                     : intl.formatMessage({
-                        id: "share_enable",
+                        id: "share_enable_button",
                         defaultMessage: "Enable",
                       })}
                 </Button>
+                <Button
+                  variant="ghost"
+                  disabled={!index}
+                  onClick={() => setEditId(link.id)}
+                >
+                  {intl.formatMessage({
+                    id: "share_edit_button",
+                    defaultMessage: "Edit",
+                  })}
+                </Button>
                 <Button variant="ghost" onClick={() => setView(link)}>
                   {intl.formatMessage({
-                    id: "share_view_turns",
+                    id: "share_view_turns_button",
                     defaultMessage: "View conversations",
                   })}
                 </Button>
@@ -203,7 +256,7 @@ export function ShareSettings() {
                   onClick={() => setRevoke(link)}
                 >
                   {intl.formatMessage({
-                    id: "share_revoke",
+                    id: "share_revoke_button",
                     defaultMessage: "Revoke",
                   })}
                 </Button>
@@ -211,6 +264,19 @@ export function ShareSettings() {
             </article>
           ))}
         </div>
+      )}
+      {editId !== null && index && (
+        <ShareDialog
+          open
+          index={index}
+          shareId={editId}
+          onClose={() => setEditId(null)}
+          onOpenModels={onOpenModels}
+          onSaved={() => {
+            sharesChanged()
+            setReload((n) => n + 1)
+          }}
+        />
       )}
       <AlertDialog
         open={revoke !== null}
@@ -228,7 +294,7 @@ export function ShareSettings() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {intl.formatMessage({
-                id: "share_revoke_description",
+                id: "share_revoke_body",
                 defaultMessage:
                   "The link and its conversation history will be deleted.",
               })}
@@ -237,7 +303,7 @@ export function ShareSettings() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>
               {intl.formatMessage({
-                id: "share_cancel",
+                id: "share_cancel_button",
                 defaultMessage: "Cancel",
               })}
             </AlertDialogCancel>
@@ -249,7 +315,7 @@ export function ShareSettings() {
               }}
             >
               {intl.formatMessage({
-                id: "share_revoke",
+                id: "share_revoke_button",
                 defaultMessage: "Revoke",
               })}
             </AlertDialogAction>

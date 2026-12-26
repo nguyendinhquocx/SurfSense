@@ -27,6 +27,7 @@ import type { SourceFolder } from "./folders-api"
 import type { Tick } from "./scope-state"
 import type { FolderKey } from "./source-index"
 import type { FolderRowActions } from "./source-tree"
+import { SharedMark } from "@/features/shares/shared-mark"
 import { treeItemProps, type TreePlace, type TreeRowEvents } from "./tree-item"
 import { useRowDrag } from "./use-row-drag"
 
@@ -54,6 +55,8 @@ export const FolderRow = memo(function FolderRow({
   events,
   onExpandedChange,
   actions,
+  sharedNames,
+  onOpenShares,
 }: TreePlace & {
   folder: SourceFolder
   // The folder this one sits in.
@@ -70,6 +73,8 @@ export const FolderRow = memo(function FolderRow({
   events: TreeRowEvents
   onExpandedChange: (folderId: number, expanded: boolean) => void
   actions?: FolderRowActions
+  sharedNames?: string
+  onOpenShares?: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const element = useRef<HTMLLIElement | null>(null)
@@ -191,6 +196,7 @@ export const FolderRow = memo(function FolderRow({
           </Button>
         }
       />
+      <SharedMark names={sharedNames} onOpen={onOpenShares} />
       <div className="absolute inset-y-0 right-0 flex items-center pr-1">
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger
@@ -214,6 +220,14 @@ export const FolderRow = memo(function FolderRow({
           />
           <DropdownMenuContent align="end" sideOffset={8} className="min-w-40">
             <DropdownMenuGroup>
+              {actions?.onShare && (
+                <DropdownMenuItem onClick={() => actions.onShare?.(folder.id)}>
+                  {intl.formatMessage({
+                    id: "share_open_button",
+                    defaultMessage: "Share",
+                  })}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={onNewFolder}>
                 <FolderAddIcon />
                 {intl.formatMessage({

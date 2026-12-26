@@ -42,3 +42,12 @@ it("confirms revocation and warns that conversation history is deleted", async (
     fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")
   ).toBe(false)
 })
+
+it("says there is no link yet", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json([]))
+  )
+  render(<ShareSettings />)
+  expect(await screen.findByText("No links yet.")).toBeTruthy()
+})

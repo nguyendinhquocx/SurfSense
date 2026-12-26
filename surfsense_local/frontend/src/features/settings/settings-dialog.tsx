@@ -404,6 +404,7 @@ type PendingSettingsAction =
   { kind: "close" } | { kind: "section"; section: SettingsSectionId }
 
 export function SettingsDialog({
+  workspaceId = 1,
   open,
   section,
   askOfficeConsent = false,
@@ -414,6 +415,7 @@ export function SettingsDialog({
   onModelSelected,
   onImported = () => undefined,
 }: {
+  workspaceId?: number
   open: boolean
   section: SettingsSectionId
   /** Opens Office support's download consent with the section. */
@@ -579,7 +581,12 @@ export function SettingsDialog({
             {activeSection.id === "general" ? (
               <GeneralSettings onImported={onImported} />
             ) : null}
-            {activeSection.id === "shares" ? <ShareSettings /> : null}
+            {activeSection.id === "shares" ? (
+              <ShareSettings
+                workspaceId={workspaceId}
+                onOpenModels={() => onSectionChange("chat-models")}
+              />
+            ) : null}
             {activeSection.id === "instructions" ? (
               <InstructionsSettings
                 key={instructionsResetKey}

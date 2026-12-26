@@ -24,6 +24,11 @@ import {
 import { ScrollFade } from "@/components/ui/scroll-fade"
 import { SkeletonSlabs } from "@/components/ui/skeleton"
 import { GuideLink } from "@/features/guides/guide-link"
+import { ShareDialog } from "@/features/shares/share-dialog"
+import {
+  sharesChanged,
+  useSharedMarks,
+} from "@/features/shares/use-shared-marks"
 import { AddSourcesMenu, type SourceUploads } from "./add-sources-menu"
 import type { WorkspaceDocument } from "./api"
 import type { UploadEntry } from "./folder-upload/upload-plan"
@@ -107,6 +112,8 @@ export const SourcesPanel = memo(function SourcesPanel({
   web,
   transcriptionPaces,
   onOpenSpeechSettings,
+  onOpenShares,
+  onOpenShareModels,
 }: {
   // Absent, which folders are open is not kept past this panel.
   workspaceId?: number
@@ -146,9 +153,15 @@ export const SourcesPanel = memo(function SourcesPanel({
   transcriptionPaces?: ReadonlyMap<number, TranscriptionPace>
   // Opens Settings › Speech recognition; absent, a waiting recording only says so.
   onOpenSpeechSettings?: () => void
+  onOpenShares?: () => void
+  onOpenShareModels?: () => void
 }) {
   const flatIndex = useMemo(() => indexSources([], documents), [documents])
   const index = givenIndex ?? flatIndex
+  const sharedMarks = useSharedMarks(index, onOpenShares !== undefined)
+  const [shareTarget, setShareTarget] = useState<
+    { kind: "folder" | "document"; id: number } | null | undefined
+  >(undefined)
   const panel = useRef<HTMLElement>(null)
   const listScroller = useRef<HTMLDivElement>(null)
   useDragAutoScroll(listScroller)
@@ -252,13 +265,16 @@ export const SourcesPanel = memo(function SourcesPanel({
               setFolderNameOpen(true)
             },
             onDelete: askFolderDelete,
+            onShare: onOpenShares
+              ? (id) => setShareTarget({ kind: "folder", id })
+              : undefined,
             onMoveRequest: (target) => {
               setMoveTarget(target)
               setMoveOpen(true)
             },
           }
         : undefined,
-    [organizing, onFolderSelectionChange, askFolderDelete]
+    [organizing, onFolderSelectionChange, askFolderDelete, onOpenShares]
   )
 
   const selectedDocumentIdSet = useMemo(
@@ -288,6 +304,9 @@ export const SourcesPanel = memo(function SourcesPanel({
         : undefined,
       onEditNote: editsNotes ? openNote : undefined,
       onSelectionChange,
+      onShare: onOpenShares
+        ? (id) => setShareTarget({ kind: "document", id })
+        : undefined,
       onOpenSpeechSettings,
     }),
     [
@@ -300,6 +319,7 @@ export const SourcesPanel = memo(function SourcesPanel({
       editsNotes,
       openNote,
       onSelectionChange,
+      onOpenShares,
       onOpenSpeechSettings,
     ]
   )
@@ -386,6 +406,19 @@ export const SourcesPanel = memo(function SourcesPanel({
           </TooltipContent>
         </Tooltip>
       ) : null}
+      {onOpenShares && (
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          onClick={() => setShareTarget(null)}
+        >
+          {intl.formatMessage({
+            id: "share_open_button",
+            defaultMessage: "Share",
+          })}
+        </Button>
+      )}
       <AddSourcesMenu
         upload={upload}
         onAddFromWeb={web ? () => setWebOpen(true) : undefined}
@@ -443,6 +476,8 @@ export const SourcesPanel = memo(function SourcesPanel({
               dropFolder={drop.dropFolder}
               takesFiles={onDropFiles !== undefined}
               transcriptionPaces={transcriptionPaces}
+              sharedMarks={sharedMarks}
+              onOpenShares={onOpenShares}
             />
           ) : (
             <Empty className="min-h-0 border-0 px-2">
@@ -548,6 +583,19 @@ export const SourcesPanel = memo(function SourcesPanel({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {shareTarget !== undefined && (
+        <ShareDialog
+          open
+          index={index}
+          target={shareTarget ?? undefined}
+          onClose={() => setShareTarget(undefined)}
+          onOpenModels={() => {
+            setShareTarget(undefined)
+            onOpenShareModels?.()
+          }}
+          onSaved={sharesChanged}
+        />
+      )}
       {onRename ? (
         <RenameSourceDialog
           document={renameTarget}

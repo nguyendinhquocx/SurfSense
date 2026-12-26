@@ -298,6 +298,8 @@ function WorkspaceDashboard({
           web={webSources}
           transcriptionPaces={sources.transcriptionPaces}
           onOpenSpeechSettings={openSpeechSettings}
+          onOpenShares={() => onOpenModelSettings("shares")}
+          onOpenShareModels={() => onOpenModelSettings("chat-models")}
         />
       </aside>
     ),
@@ -329,6 +331,7 @@ function WorkspaceDashboard({
       webSources,
       sources.transcriptionPaces,
       openSpeechSettings,
+      onOpenModelSettings,
     ]
   )
   const sidebarFooter = useMemo(
@@ -949,6 +952,7 @@ export function DashboardPage({
           modelsVisited={modelsVisited}
         />
         <SettingsDialog
+          workspaceId={workspaces.activeWorkspace.id}
           open={settingsOpen}
           section={settingsSection}
           askOfficeConsent={askOfficeConsent}

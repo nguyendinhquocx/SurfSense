@@ -11,9 +11,6 @@ export function ShareTurns({ shareId }: { shareId: number }) {
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     let active = true
-    setLoading(true)
-    setError(false)
-    setTurns([])
     getShareTurns(shareId)
       .then((page) => {
         if (active) {
@@ -57,7 +54,7 @@ export function ShareTurns({ shareId }: { shareId: number }) {
           {turn.hidden && (
             <p className="text-muted-foreground">
               {intl.formatMessage({
-                id: "share_turn_hidden",
+                id: "share_turn_hidden_status",
                 defaultMessage: "Hidden from guest",
               })}
             </p>
@@ -80,12 +77,15 @@ export function ShareTurns({ shareId }: { shareId: number }) {
           })}{" "}
           <Button
             variant="ghost"
-            onClick={() =>
-              turns.length ? void loadMore() : setRetry((n) => n + 1)
-            }
+            onClick={() => {
+              if (turns.length) return void loadMore()
+              setLoading(true)
+              setError(false)
+              setRetry((n) => n + 1)
+            }}
           >
             {intl.formatMessage({
-              id: "share_retry",
+              id: "share_retry_button",
               defaultMessage: "Try again",
             })}
           </Button>
@@ -94,7 +94,7 @@ export function ShareTurns({ shareId }: { shareId: number }) {
       {loading && (
         <p role="status">
           {intl.formatMessage({
-            id: "share_loading",
+            id: "share_loading_status",
             defaultMessage: "Loading…",
           })}
         </p>
@@ -106,7 +106,7 @@ export function ShareTurns({ shareId }: { shareId: number }) {
           onClick={() => void loadMore()}
         >
           {intl.formatMessage({
-            id: "share_load_more",
+            id: "share_load_more_button",
             defaultMessage: "Load more",
           })}
         </Button>

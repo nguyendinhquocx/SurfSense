@@ -45,6 +45,7 @@ import { RecordingLine } from "../transcription/recording-line"
 import type { MoveTarget } from "./move-to-dialog"
 import type { FolderKey } from "./source-index"
 import type { DocumentRowActions } from "./source-tree"
+import { SharedMark } from "@/features/shares/shared-mark"
 import { treeItemProps, type TreePlace, type TreeRowEvents } from "./tree-item"
 import { useRowDrag } from "./use-row-drag"
 
@@ -67,6 +68,8 @@ export const DocumentRow = memo(function DocumentRow({
   actions,
   onMoveRequest,
   pace,
+  sharedNames,
+  onOpenShares,
 }: TreePlace & {
   document: WorkspaceDocument
   // The folder the row sits in, where a drop on it files.
@@ -84,6 +87,8 @@ export const DocumentRow = memo(function DocumentRow({
   onMoveRequest?: (target: MoveTarget) => void
   // A running transcription's speed, for the time it has left.
   pace?: TranscriptionPace
+  sharedNames?: string
+  onOpenShares?: () => void
 }) {
   const ready = document.status === "ready"
   // A recording waiting for a speech recognition model has not failed:
@@ -290,6 +295,7 @@ export const DocumentRow = memo(function DocumentRow({
                   </Button>
                 }
               />
+              <SharedMark names={sharedNames} onOpen={onOpenShares} />
             </div>
             <RecordingLine
               id={lineId}
@@ -326,6 +332,16 @@ export const DocumentRow = memo(function DocumentRow({
                   className="min-w-40"
                 >
                   <DropdownMenuGroup>
+                    {ready && actions.onShare && (
+                      <DropdownMenuItem
+                        onClick={() => actions.onShare?.(document.id)}
+                      >
+                        {intl.formatMessage({
+                          id: "share_open_button",
+                          defaultMessage: "Share",
+                        })}
+                      </DropdownMenuItem>
+                    )}
                     {previewable ? (
                       <DropdownMenuItem onClick={onPreview}>
                         <ViewIcon />

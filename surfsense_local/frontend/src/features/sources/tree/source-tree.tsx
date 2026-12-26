@@ -35,6 +35,7 @@ export type DocumentRowActions = {
   onRename?: (document: WorkspaceDocument) => void
   onEditNote?: (documentId: number) => void
   onSelectionChange: (documentId: number, selected: boolean) => void
+  onShare?: (documentId: number) => void
   // Opens Settings › Speech recognition, from a waiting recording's set-up.
   onOpenSpeechSettings?: () => void
 }
@@ -46,6 +47,7 @@ export type FolderRowActions = {
   onRename: (folder: SourceFolder) => void
   onDelete: (folder: SourceFolder) => void
   onMoveRequest: (target: MoveTarget) => void
+  onShare?: (folderId: number) => void
 }
 
 // Memoized, and every row too: a row renders again only when its own values
@@ -65,6 +67,8 @@ export const SourceTree = memo(function SourceTree({
   takesFiles,
   labelledBy,
   transcriptionPaces,
+  sharedMarks,
+  onOpenShares,
 }: {
   index: SourceIndex
   expanded: ReadonlySet<number>
@@ -83,6 +87,11 @@ export const SourceTree = memo(function SourceTree({
   labelledBy: string
   // Each running transcription's speed, by document id.
   transcriptionPaces?: ReadonlyMap<number, TranscriptionPace>
+  sharedMarks?: {
+    folders: ReadonlyMap<number, string>
+    documents: ReadonlyMap<number, string>
+  }
+  onOpenShares?: () => void
 }) {
   const rows = useMemo(
     () => visibleRows(index, expanded, filter),
@@ -262,6 +271,8 @@ export const SourceTree = memo(function SourceTree({
             posInSet={row.posInSet}
             tabbable={row.key === focusable}
             folder={row.folder}
+            sharedNames={sharedMarks?.folders.get(row.folder.id)}
+            onOpenShares={onOpenShares}
             parent={row.parent}
             expanded={row.expanded}
             hasChildren={row.hasChildren}
@@ -282,6 +293,8 @@ export const SourceTree = memo(function SourceTree({
             posInSet={row.posInSet}
             tabbable={row.key === focusable}
             document={row.document}
+            sharedNames={sharedMarks?.documents.get(row.document.id)}
+            onOpenShares={onOpenShares}
             parent={row.parent}
             selected={selectedDocumentIds.has(row.document.id)}
             highlighted={highlightedDocumentId === row.document.id}
