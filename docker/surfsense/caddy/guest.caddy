@@ -11,7 +11,8 @@ route {
 		header Cache-Control no-store
 		uri strip_prefix /api
 		reverse_proxy 127.0.0.1:{$SURFSENSE_API_PORT} {
-			header_up -X-Notebook-Guest
+			# Set replaces whatever arrived. No delete beside it: Caddy deletes
+			# after it sets, which would drop the mark altogether.
 			header_up X-Notebook-Guest 1
 			flush_interval -1
 		}
