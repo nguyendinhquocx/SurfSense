@@ -43,7 +43,11 @@ interface PageRenderedEvent {
   isDetailView: boolean
 }
 
-export function PdfViewer({ url, actionsContainer }: FileViewerProps) {
+export function PdfViewer({
+  url,
+  actionsContainer,
+  load,
+}: FileViewerProps) {
   const [numPages, setNumPages] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -80,9 +84,11 @@ export function PdfViewer({ url, actionsContainer }: FileViewerProps) {
         // loadPdfViewerModule() then fetch — not Promise.all — so
         // pdf_viewer.mjs never starts before globalThis.pdfjsLib is set.
         const viewerModulePromise = loadPdfViewerModule()
-        const responsePromise = fetch(url, {
-          signal: controller.signal,
-        })
+        const responsePromise = load
+          ? load(controller.signal)
+          : fetch(url, {
+              signal: controller.signal,
+            })
         const [pdfjsLib, viewerModule, response] = await Promise.all([
           loadPdfjsLib(),
           viewerModulePromise,
@@ -182,7 +188,7 @@ export function PdfViewer({ url, actionsContainer }: FileViewerProps) {
       pdfViewerRef.current = null
       void loadingTask?.destroy()
     }
-  }, [url, retryKey])
+  }, [url, load, retryKey])
 
   useEffect(() => {
     const container = containerRef.current

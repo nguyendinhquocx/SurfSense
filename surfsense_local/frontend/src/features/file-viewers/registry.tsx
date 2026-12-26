@@ -8,6 +8,8 @@ export type FileViewerProps = {
   sizeBytes: number | null
   title: string
   actionsContainer: HTMLElement | null
+  /** Fetches the bytes where a bare URL cannot, as when a header must go with it. */
+  load?: (signal: AbortSignal) => Promise<Response>
 }
 
 const FILE_VIEWERS: Record<string, ComponentType<FileViewerProps>> = {

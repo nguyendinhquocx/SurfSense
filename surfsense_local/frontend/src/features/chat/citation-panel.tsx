@@ -15,15 +15,25 @@ export function CitationPanel({
   chunkId,
   onClose,
   onOpen,
+  loadChunk,
 }: {
   workspaceId: number
   chunkId: number
   onClose: () => void
-  onOpen: (documentId: number) => void
+  /** Omitted, the panel offers no way to open the file. */
+  onOpen?: (documentId: number) => void
+  /** Where the passage comes from, for a reader who is not the owner. */
+  loadChunk?: (
+    chunkId: number,
+    signal: AbortSignal
+  ) => ReturnType<typeof getDocumentByChunk>
 }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ["citation-panel", workspaceId, chunkId],
-    queryFn: ({ signal }) => getDocumentByChunk(workspaceId, chunkId, signal),
+    queryFn: ({ signal }) =>
+      loadChunk
+        ? loadChunk(chunkId, signal)
+        : getDocumentByChunk(workspaceId, chunkId, signal),
     staleTime: 5 * 60 * 1000,
   })
 
@@ -86,7 +96,7 @@ export function CitationPanel({
       onClose={onClose}
       bodyRef={scrollContainerRef}
       actions={
-        data?.document_type === "FILE" ? (
+        onOpen && data?.document_type === "FILE" ? (
           <Button
             variant="default"
             size="sm"
