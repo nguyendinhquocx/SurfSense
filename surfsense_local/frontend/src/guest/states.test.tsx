@@ -208,7 +208,7 @@ describe("guest states and controls", () => {
     vi.stubGlobal("fetch", mockApi(false))
     render(<App />)
     const chip = await screen.findByRole("button", {
-      name: /cited chunk 2|trích dẫn.*2/i,
+      name: /cited chunk 1|trích dẫn.*1/i,
     })
     fireEvent.click(chip)
     await screen.findByText("Passage")
@@ -236,7 +236,7 @@ describe("guest states and controls", () => {
     vi.stubGlobal("fetch", mockApi(false))
     render(<App />)
     const trigger = await screen.findByRole("button", {
-      name: /cited chunk 2|trích dẫn.*2/i,
+      name: /cited chunk 1|trích dẫn.*1/i,
     })
     trigger.focus()
     fireEvent.click(trigger)

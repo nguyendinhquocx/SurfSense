@@ -10,18 +10,20 @@ import type { Citation } from "./sse"
 export function CitationProvider({
   citations,
   onCitation,
+  numbered = false,
   children,
 }: {
   citations: Citation[]
   onCitation: (chunkId: number) => void
+  numbered?: boolean
   children: ReactNode
 }) {
   // The context changes with the citations alone: a new handler from the
   // page would otherwise re-render every reply's markdown and chips.
   const open = useStableCallback(onCitation)
   const value = useMemo(
-    () => ({ citations, onCitation: open }),
-    [citations, open]
+    () => ({ citations, onCitation: open, numbered }),
+    [citations, open, numbered]
   )
 
   return (
@@ -39,6 +41,11 @@ export function InlineCitation(props: Record<string, unknown>) {
     return null
   }
 
+  const position = context.numbered
+    ? context.citations.findIndex((item) => item.chunk_id === chunkId)
+    : -1
+  const shown = position < 0 ? chunkId : position + 1
+
   return (
     <Button
       type="button"
@@ -50,18 +57,18 @@ export function InlineCitation(props: Record<string, unknown>) {
           id: "chat_inline_citation_tooltip",
           defaultMessage: "View source chunk #{id}",
         },
-        { id: chunkId }
+        { id: shown }
       )}
       aria-label={intl.formatMessage(
         {
           id: "chat_inline_citation_aria",
           defaultMessage: "View cited chunk {id}",
         },
-        { id: chunkId }
+        { id: shown }
       )}
       onClick={() => context.onCitation(chunkId)}
     >
-      {chunkId}
+      {shown}
     </Button>
   )
 }

@@ -281,7 +281,7 @@ describe("guest link", () => {
     await waitFor(() => expect(screen.getByText("Answer")).toBeTruthy())
     fireEvent.click(
       screen.getByRole("button", {
-        name: /cited chunk 7|trích dẫn.*7/i,
+        name: /cited chunk 1|trích dẫn.*1/i,
       })
     )
     expect(await screen.findByText("Passage")).toBeTruthy()

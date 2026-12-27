@@ -487,7 +487,7 @@ export function App() {
           aria-label={t("sources")}
         >
           {/* On a phone the header above the drawer already says where this is. */}
-          <div className="mb-3 flex min-w-0 items-center gap-2 px-2 py-2">
+          <div className="mb-3 flex min-w-0 items-center gap-2 px-2 py-2 max-[800px]:mb-0 max-[800px]:py-0">
             <strong className="max-[800px]:hidden">Notebook</strong>
             <span
               className="min-w-0 truncate text-sm text-muted-foreground max-[800px]:hidden"

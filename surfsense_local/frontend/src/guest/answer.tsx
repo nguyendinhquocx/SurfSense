@@ -42,6 +42,7 @@ export default function Answer({
     <div className="w-full min-w-0 text-sm leading-7 wrap-anywhere">
       <CitationProvider
         citations={turn.citations}
+        numbered
         onCitation={(id) => {
           if (
             turn.citations.some((citation) => citation.chunk_id === id) &&
