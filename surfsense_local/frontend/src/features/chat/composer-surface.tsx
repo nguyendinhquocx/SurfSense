@@ -86,7 +86,7 @@ export function ComposerControls({
   return (
     <div
       className={cn(
-        "flex min-h-9 items-center justify-between gap-2 max-[800px]:flex-wrap",
+        "flex min-h-9 items-center justify-between gap-2",
         className
       )}
       {...props}
