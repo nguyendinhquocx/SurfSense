@@ -252,6 +252,16 @@ test("opening the app renews a signed-in session for another 400 days", async (t
 
   const inside = await ask({ path: "/access/state", cookie: signedIn.cookie })
   const outside = await ask({ path: "/access/state" })
+  const port = new URL(inside.response.url).port
+  const sibling = await fetch(`http://127.0.0.1:${port}/access/state`, {
+    headers: {
+      "X-Forwarded-Host": "localhost:4929",
+      "X-Forwarded-For": GATEWAY,
+      "Sec-Fetch-Site": "same-site",
+      Cookie: signedIn.cookie,
+    },
+  })
+  assert.equal(sibling.headers.get("set-cookie"), null)
 
   assert.match(inside.response.headers.get("set-cookie") ?? "", /Max-Age=34560000/)
   assert.equal(outside.response.headers.get("set-cookie"), null)

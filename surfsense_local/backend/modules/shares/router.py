@@ -4,7 +4,7 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from api.dependencies import SessionDep, transact
@@ -227,20 +227,12 @@ def list_share_turns(
     kept, visible = sort_turns(
         session, turns[:limit], set(resolved_scope(session, share).ids)
     )
-    # Guest 1 is whoever asked this link first.
-    first_asked = session.scalars(
-        select(ShareTurn.visitor_hash)
-        .where(ShareTurn.share_id == share.id)
-        .group_by(ShareTurn.visitor_hash)
-        .order_by(func.min(ShareTurn.id))
-    )
-    numbers = {visitor: number for number, visitor in enumerate(first_asked, 1)}
     return OwnerTurns(
         turns=[
             OwnerTurn(
                 id=turn.id,
                 visitor=turn.visitor_hash[:8],
-                visitor_number=numbers[turn.visitor_hash],
+                visitor_number=turn.visitor_number,
                 conversation=turn.conversation,
                 question=turn.question,
                 answer=turn.answer,

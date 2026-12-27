@@ -169,7 +169,12 @@ export function ShareDialog({
         if (shareId === undefined && items.length) {
           const connection = String(items[0].connection_id)
           const model = items[0].models[0] ?? ""
-          setDraft((d) => ({ ...d, connection, model }))
+          // A draft kept while adding a connection keeps the model it chose.
+          setDraft((d) =>
+            items.some((item) => String(item.connection_id) === d.connection)
+              ? d
+              : { ...d, connection, model }
+          )
           setBaseline((value) =>
             JSON.stringify({ ...JSON.parse(value), connection, model })
           )

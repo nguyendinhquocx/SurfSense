@@ -319,8 +319,11 @@ export function startAccess(options: AccessOptions): Promise<Server> {
         const record = readPassword(options.dataDir)
         const inside = signedIn(request)
         // The app asks this each time it opens: the session starts over from now.
+        // Only the app's own page: a sibling subdomain can send the cookie too.
+        const site = raw.headers["sec-fetch-site"]?.toString()
+        const ours = site === undefined || site === "same-origin" || site === "none"
         const renewed: Record<string, string> =
-          inside && record !== null
+          inside && ours && record !== null
             ? { "Set-Cookie": cookieHeader(issue(key, record.version, Date.now()), request.secure) }
             : {}
         return end(response, 200, renewed, {

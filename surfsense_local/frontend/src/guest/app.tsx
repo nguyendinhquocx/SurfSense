@@ -36,6 +36,7 @@ import { DetailPanel } from "@/components/ui/detail-panel"
 import { ResizeHandle } from "@/components/ui/resize-handle"
 import { useTypeAnywhere } from "@/hooks/use-type-anywhere"
 import {
+  LayoutAlignLeftIcon,
   ArrowUp02Icon,
   DownloadIcon,
   File02Icon,
@@ -307,7 +308,8 @@ export function App() {
         if (frame.type === "accepted") {
           turnId = frame.turn_id as number
           setCurrentConversation(String(frame.conversation ?? ""))
-          setText("")
+          // Keep what was typed while the question was on its way.
+          setText((typed) => (typed.trim() === question ? "" : typed))
           setTurns((prev) => [
             ...prev,
             {
@@ -451,6 +453,7 @@ export function App() {
           static
           ref={sourceTrigger}
           className="shrink-0"
+          aria-label={`${t("sources")} (${sources.length})`}
           onClick={() => {
             if (sourceOpen) closeDrawer()
             else {
@@ -460,7 +463,8 @@ export function App() {
           }}
           aria-expanded={sourceOpen}
         >
-          {t("sources")} ({sources.length})
+          {/* The drawer holds the conversations as well as the sources. */}
+          <LayoutAlignLeftIcon />
         </Button>
       </header>
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-clip rounded-[16px] border bg-background shadow-sm">
@@ -482,10 +486,11 @@ export function App() {
           className={`flex w-[280px] shrink-0 flex-col gap-1 overflow-y-auto border-r bg-background p-3 outline-none max-[800px]:absolute max-[800px]:inset-y-0 max-[800px]:left-0 max-[800px]:z-30 max-[800px]:w-[min(320px,85vw)] max-[800px]:shadow-lg ${sourceOpen ? "max-[800px]:flex" : "max-[800px]:hidden"}`}
           aria-label={t("sources")}
         >
+          {/* On a phone the header above the drawer already says where this is. */}
           <div className="mb-3 flex min-w-0 items-center gap-2 px-2 py-2">
-            <strong>Notebook</strong>
+            <strong className="max-[800px]:hidden">Notebook</strong>
             <span
-              className="min-w-0 truncate text-sm text-muted-foreground"
+              className="min-w-0 truncate text-sm text-muted-foreground max-[800px]:hidden"
               title={share?.name}
             >
               {share?.name}

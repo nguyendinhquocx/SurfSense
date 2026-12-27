@@ -98,6 +98,8 @@ class ShareTurn(Base):
     visitor_hash: Mapped[str]
     # The visitor's own split of their questions; the model sees one at a time.
     conversation: Mapped[str] = mapped_column(server_default="")
+    # "Guest N" for the owner: kept, so erasing another guest renames nobody.
+    visitor_number: Mapped[int] = mapped_column(server_default="0")
     question: Mapped[str]
     answer: Mapped[str] = mapped_column(server_default="")
     # What the reply could cite, each with the passage as it read at the time.

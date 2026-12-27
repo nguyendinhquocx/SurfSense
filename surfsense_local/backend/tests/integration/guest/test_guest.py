@@ -788,3 +788,21 @@ async def test_a_malformed_conversation_is_refused(
     )
 
     assert (reply.status_code, reply.json()) == (422, {"code": "invalid"})
+
+
+async def test_erasing_a_guest_renames_nobody(world: World) -> None:
+    share = await world.share()
+    first, second = world.visitor(), world.visitor()
+    await ask(first, share, "one")
+    await ask(second, share, "two")
+    with create_session_factory(world.engine)() as session:
+        session.delete(session.scalars(select(ShareTurn).order_by(ShareTurn.id)).first())
+        session.commit()
+
+    await ask(world.visitor(), share, "three")
+
+    turns = (await world.owner.get(f"/shares/{share['id']}/turns")).json()["turns"]
+    assert [(turn["question"], turn["visitor_number"]) for turn in turns] == [
+        ("three", 3),
+        ("two", 2),
+    ]
