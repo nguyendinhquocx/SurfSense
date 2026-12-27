@@ -57,6 +57,9 @@ STOP_POLL_SECONDS = 0.25
 HISTORY_LOOKBACK = 30
 # The keyword search costs one lookup per distinct word, under the write lock.
 KEYWORD_CHARS = 1_500
+# A visitor cannot open the documents to look further, so the model gets more
+# to answer from than the owner's chat does.
+GUEST_PASSAGES = 15
 
 
 @dataclass(frozen=True)
@@ -133,6 +136,7 @@ def prepare(
         question[:KEYWORD_CHARS],
         scope=scope,
         query_embedding=query_embedding,
+        top_k=GUEST_PASSAGES,
     )
     grounding = build_context(
         _unnamed(hits) if share.hide_sources else hits,
@@ -558,8 +562,12 @@ def _save(session: Session, reply: Reply) -> None:
     answer, used = resolve_citations("".join(reply.parts), prepared.citations)
     cited = {citation.chunk_id for citation in used}
     turn.answer = answer
+    # Only what was cited can be opened later; the other passages are dropped.
     turn.citations = [
-        {**entry, "used": entry["chunk_id"] in cited} for entry in turn.citations
+        {**entry, "used": True}
+        if entry["chunk_id"] in cited
+        else {**entry, "used": False, "passage": None}
+        for entry in turn.citations
     ]
     turn.ending = reply.ending
     # A model that failed before its first word costs the visitor nothing.
