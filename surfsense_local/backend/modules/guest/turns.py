@@ -34,6 +34,7 @@ from modules.chat.prompt import (
 from modules.chunks.models import Chunk
 from modules.documents.models import Document
 from modules.embedding.active import EmbeddingNotChosenError, require_active_index
+from modules.guest import research
 from modules.guest.errors import GuestError, link_unavailable, model_unavailable
 from modules.llm.activity import ModelBusyError, model_activity, model_key
 from modules.llm.providers.protocols import Generator
@@ -78,6 +79,11 @@ class Prepared:
     question: str
     history: list[tuple[str, str]]
     citations: list[Citation]
+    mode: str = "basic"
+    # For a deeper answer: what was found, what may be read, and by which model tier.
+    hits: tuple[Hit, ...] = ()
+    documents: tuple[tuple[int, int, str], ...] = ()
+    tier: object = None
 
 
 def has_questions_left(share: ShareLink) -> bool:
@@ -111,12 +117,19 @@ def prepare(
     conversation: str,
     embedded: tuple[object, list[float]],
     share_of,
+    asked_mode: str | None = None,
 ) -> Prepared:
     """One transaction. `share_of` re-reads and re-authorises the link inside it."""
     share: ShareLink = share_of(session)
     if share.id != share_id:
         raise link_unavailable()
     spec, query_embedding = embedded
+    # Checked before anything is counted: a visitor cannot take a mode the
+    # link does not offer.
+    offered = modes_of(share)
+    mode = asked_mode or offered[0]
+    if mode not in offered:
+        raise GuestError(422, "mode_unavailable")
     try:
         # The owner changed the search model between the two steps.
         if require_active_index(session).spec != spec:
@@ -186,6 +199,80 @@ def prepare(
         excerpts=grounding.excerpts,
         question=question,
         history=history,
+        citations=grounding.citations,
+        mode=mode,
+        hits=tuple(hits),
+        documents=_documents(session, share, scope.ids) if mode == "agentic" else (),
+        tier=resolved.tier,
+    )
+
+
+def modes_of(share: ShareLink) -> tuple[str, ...]:
+    """What a visitor may ask for; the first is what they get unasked."""
+    if share.answer_mode == "both":
+        return ("basic", "agentic")
+    return (share.answer_mode,)
+
+
+def _documents(
+    session: Session, share: ShareLink, ids: list[int]
+) -> tuple[tuple[int, int, str], ...]:
+    """The link's documents as (number, id, name the model may see)."""
+    titles = dict(
+        session.execute(
+            select(Document.id, Document.title).where(Document.id.in_(ids))
+        ).all()
+    )
+    return tuple(
+        (
+            number,
+            document_id,
+            f"Document {number}" if share.hide_sources else titles[document_id],
+        )
+        for number, document_id in enumerate(sorted(titles), start=1)
+    )
+
+
+def _round(
+    session: Session,
+    prepared: Prepared,
+    plan: research.Plan,
+    spec: object,
+    vectors: list[list[float]],
+    held: list[Hit],
+) -> list[Hit] | None:
+    """One transaction: fetch what the plan asks and record it. None stops."""
+    share = session.get(ShareLink, prepared.share_id)
+    turn = session.get(ShareTurn, prepared.turn_id)
+    if share is None or turn is None or not share.enabled:
+        return None
+    if require_active_index(session).spec != spec:
+        return None
+    scope = resolved_scope(session, share)
+    found = research.fetch(
+        session, share.workspace_id, scope, prepared.documents, plan, vectors
+    )
+    merged = research.merge(held, found)
+    research.record_sources(session, turn, merged)
+    return merged
+
+
+def _regrounded(session: Session, prepared: Prepared, hits: list[Hit]) -> Prepared:
+    """The turn as it is answered once the looking is over."""
+    share = session.get(ShareLink, prepared.share_id)
+    turn = session.get(ShareTurn, prepared.turn_id)
+    if share is None or turn is None:
+        return prepared
+    allowed = set(resolved_scope(session, share).ids)
+    kept = [hit for hit in hits if hit.document_id in allowed]
+    grounding = build_context(
+        _unnamed(kept) if prepared.hide_sources else kept, prepared.tier
+    )
+    turn.citations = _snapshots(session, share, grounding.citations, kept)
+    return replace(
+        prepared,
+        system=_system(share, grounding.instruction),
+        excerpts=grounding.excerpts,
         citations=grounding.citations,
     )
 
@@ -460,6 +547,10 @@ class Reply:
                 "created_at": iso(prepared.created_at),
             }
         )
+        if prepared.mode == "agentic":
+            yield _frame({"type": "progress", "stage": "research"})
+            await self._research()
+            prepared = self.prepared
         try:
             # Closed with this generator, so a visitor who leaves ends the model call.
             async with aclosing(self._deltas()) as deltas:
@@ -497,6 +588,57 @@ class Reply:
             yield _frame(frame)
         yield _DONE
 
+    async def _research(self) -> None:
+        """Let the model ask for more before it answers. Failing only means less."""
+        from modules.embedding import encoder
+
+        prepared = self.prepared
+        hits = list(prepared.hits)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + research.RESEARCH_SECONDS
+        try:
+            for _ in range(research.MAX_ROUNDS):
+                if self.run.stopped.is_set() or loop.time() >= deadline:
+                    break
+                messages = research.planner_messages(
+                    prepared.question,
+                    [question for question, _ in prepared.history],
+                    prepared.documents,
+                    hits,
+                )
+                async with aclosing(
+                    self._texts(messages, deadline - loop.time())
+                ) as texts:
+                    plan = research.parse_plan("".join([t async for t in texts]))
+                if not plan.searches and not plan.reads:
+                    break
+                spec = await transact_fresh(self.sessions, _search_spec)
+                vectors = (
+                    await run_in_threadpool(
+                        encoder.embed, spec, plan.searches, encoder.Purpose.QUERY
+                    )
+                    if plan.searches
+                    else []
+                )
+                merged = await transact_fresh(
+                    self.sessions, _round, prepared, plan, spec, vectors, hits
+                )
+                if merged is None or len(merged) == len(hits):
+                    break
+                hits = merged
+                if plan.done:
+                    break
+        except Exception as error:
+            logger.warning(
+                "share %s research failed: %s",
+                prepared.share_id,
+                type(error).__name__,
+            )
+        if len(hits) > len(prepared.hits) and not self.run.stopped.is_set():
+            self.prepared = await transact_fresh(
+                self.sessions, _regrounded, prepared, hits
+            )
+
     async def _deltas(self) -> AsyncIterator[str]:
         prepared = self.prepared
         history = [
@@ -514,15 +656,22 @@ class Reply:
             excerpts=prepared.excerpts,
             history_budget=history_budget(None),
         )
+        async with aclosing(self._texts(prompt.messages, REPLY_SECONDS)) as texts:
+            async for text in texts:
+                yield text
+
+    async def _texts(self, messages, seconds: float) -> AsyncIterator[str]:
+        """The visible text of one model call, ended by the link stopping or time."""
+        prepared = self.prepared
         stream = prepared.generator.chat_deltas(
             prepared.model,
-            prompt.messages,
+            messages,
             max_tokens=answer_max_tokens(None),
             reasoning=None,
             conversation=f"notebook-share-{prepared.share_id}-{self.run.visitor[:8]}",
         ).__aiter__()
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + REPLY_SECONDS
+        deadline = loop.time() + seconds
         pending: asyncio.Future | None = None
         try:
             while True:

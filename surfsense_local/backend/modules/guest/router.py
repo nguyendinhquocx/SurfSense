@@ -3,7 +3,7 @@
 import json
 import mimetypes
 import secrets
-from typing import Annotated
+from typing import Annotated, Literal
 
 import anyio
 from fastapi import APIRouter, Depends, Request, Response
@@ -24,6 +24,7 @@ from modules.guest.turns import (
     embed_question,
     has_questions_left,
     latest_turns,
+    modes_of,
     prepare,
     public_citation,
     withheld,
@@ -55,6 +56,8 @@ class Question(_Body):
     conversation: (
         Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{8,32}$")] | None
     ) = None
+    # Left out to take the link's own first choice.
+    mode: Literal["basic", "agentic"] | None = None
     text: Annotated[
         str,
         StringConstraints(
@@ -105,6 +108,7 @@ class GuestShare(BaseModel):
     unlocked: bool
     allow_download: bool
     hide_sources: bool
+    modes: list[str]
 
 
 def _downloadable(share: ShareLink) -> bool:
@@ -122,6 +126,7 @@ def read_share(request: Request, share: LinkDep, visitor: VisitorDep) -> GuestSh
         unlocked=unlocked,
         allow_download=unlocked and _downloadable(share),
         hide_sources=unlocked and share.hide_sources,
+        modes=list(modes_of(share)) if unlocked else [],
     )
 
 
@@ -324,6 +329,7 @@ async def ask(request: Request) -> StreamingResponse:
             conversation,
             embedded,
             authorised,
+            asked.mode,
         )
     except BaseException:
         runs.finish(run)

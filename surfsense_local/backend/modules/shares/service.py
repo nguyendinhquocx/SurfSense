@@ -78,6 +78,7 @@ def share_read(session: Session, share: ShareLink) -> ShareRead:
         expires_at=iso(share.expires_at) if share.expires_at else None,
         allow_download=share.allow_download,
         hide_sources=share.hide_sources,
+        answer_mode=share.answer_mode,
         has_password=share.password_hash is not None,
         daily_limit=share.daily_limit,
         used_today=share.used_count if share.used_on == today() else 0,

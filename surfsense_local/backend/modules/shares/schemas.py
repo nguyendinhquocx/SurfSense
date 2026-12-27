@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -14,6 +14,7 @@ ModelName = Annotated[
 Password = Annotated[str, StringConstraints(min_length=4, max_length=128)]
 DailyLimit = Annotated[int, Field(ge=1, le=10_000)]
 Instructions = Annotated[str, StringConstraints(max_length=4_000)]
+AnswerMode = Literal["basic", "agentic", "both"]
 
 
 class ScopeWrite(BaseModel):
@@ -41,6 +42,7 @@ class ShareCreate(BaseModel):
     expires_at: datetime | None = None
     allow_download: bool = False
     hide_sources: bool = False
+    answer_mode: AnswerMode = "basic"
     daily_limit: DailyLimit = 50
     instructions: Instructions = ""
 
@@ -58,6 +60,7 @@ class ShareUpdate(BaseModel):
     expires_at: datetime | None = None
     allow_download: bool | None = None
     hide_sources: bool | None = None
+    answer_mode: AnswerMode | None = None
     daily_limit: DailyLimit | None = None
     instructions: Instructions | None = None
     enabled: bool | None = None
@@ -72,6 +75,7 @@ class ShareRead(BaseModel):
     expires_at: str | None
     allow_download: bool
     hide_sources: bool
+    answer_mode: AnswerMode
     has_password: bool
     daily_limit: int
     used_today: int

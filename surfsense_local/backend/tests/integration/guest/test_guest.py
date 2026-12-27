@@ -50,6 +50,7 @@ async def test_a_visitor_asks_and_reads_only_the_links_sources(world: World) -> 
         "unlocked": True,
         "allow_download": False,
         "hide_sources": False,
+        "modes": ["basic"],
     }
     sources = await visitor.get("/api/guest/sources", headers=token_of(share))
     assert [row["title"] for row in sources.json()] == ["handbook.txt"]
@@ -255,6 +256,7 @@ async def test_a_password_link_opens_only_after_unlocking(world: World) -> None:
         "unlocked": False,
         "allow_download": False,
         "hide_sources": False,
+        "modes": [],
     }
     for request in (
         visitor.get("/api/guest/sources", headers=token_of(share)),

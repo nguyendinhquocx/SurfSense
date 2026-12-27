@@ -32,6 +32,8 @@ class Model:
     asked: list[dict] = field(default_factory=list)
     deltas: list[str] = field(default_factory=lambda: list(ANSWER))
     status: int | None = None
+    # Used first, one per request, before `deltas`.
+    queued: list[list[str]] = field(default_factory=list)
     # Set, the stub sends the first delta, then waits before the rest.
     stall: threading.Event | None = None
 
@@ -53,7 +55,8 @@ def _serve(model: Model) -> ThreadingHTTPServer:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
-            for index, delta in enumerate(model.deltas):
+            deltas = model.queued.pop(0) if model.queued else model.deltas
+            for index, delta in enumerate(deltas):
                 if index == 1 and model.stall is not None:
                     model.stall.wait(timeout=10)
                 chunk = json.dumps({"choices": [{"delta": {"content": delta}}]})

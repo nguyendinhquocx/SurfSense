@@ -137,6 +137,7 @@ def create_share(payload: ShareCreate, session: SessionDep) -> ShareDetail:
         expires_at=payload.expires_at,
         allow_download=payload.allow_download,
         hide_sources=payload.hide_sources,
+        answer_mode=payload.answer_mode,
         daily_limit=payload.daily_limit,
         instructions=payload.instructions,
     )
@@ -173,6 +174,7 @@ def update_share(
         "model_name",
         "allow_download",
         "hide_sources",
+        "answer_mode",
         "daily_limit",
         "instructions",
         "enabled",
