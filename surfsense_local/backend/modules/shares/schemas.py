@@ -63,6 +63,7 @@ class ShareUpdate(BaseModel):
 
 class ShareRead(BaseModel):
     id: int
+    workspace_id: int
     name: str
     link: str | None
     enabled: bool

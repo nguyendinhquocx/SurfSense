@@ -39,6 +39,7 @@ def retrieve(
     top_k: int = 5,
     document_ids: Sequence[int] | None = None,
     scope: "ResolvedScope | None" = None,
+    query_embedding: Sequence[float] | None = None,
 ) -> list[Hit]:
     """Rank a workspace's chunks against a query.
 
@@ -70,9 +71,10 @@ def retrieve(
     # The question is embedded by the index it is searched against, never by a
     # model configured on its own.
     index = require_active_index(session)
-    vector = serialize_float32(
-        encoder.embed(index.spec, [query], encoder.Purpose.QUERY)[0]
-    )
+    # A caller that must not hold the write lock over the model embeds first.
+    if query_embedding is None:
+        query_embedding = encoder.embed(index.spec, [query], encoder.Purpose.QUERY)[0]
+    vector = serialize_float32(query_embedding)
     keyword = dict(_keyword_leg(session, workspace_id, query, selected_document_ids))
     candidates = keyword.keys() | set(
         _vector_leg(

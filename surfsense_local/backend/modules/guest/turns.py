@@ -1,5 +1,8 @@
 """Answering a visitor's question from the link's sources, and nothing else.
 
+The question is embedded first, outside any transaction: every transaction holds
+the write lock, and a visitor must not keep the owner waiting on a model.
+
 Everything that decides what the model may see happens in one transaction: the
 link, its scope, the history that still counts, the passages, the day's count and
 the record of which documents went in. The record is written before the model is
@@ -15,6 +18,7 @@ from dataclasses import asdict, dataclass, field
 import anyio
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
 
 from api.dependencies import transact_fresh
 from modules.chat.budget import answer_max_tokens, history_budget
@@ -46,6 +50,12 @@ HISTORY_TURNS = 6
 NEIGHBOURS = 2
 # A reply still unfinished after this gives its place back.
 REPLY_SECONDS = 180.0
+# How soon a silent model notices that the owner stopped the link.
+STOP_POLL_SECONDS = 0.25
+# Turns looked back over for the history; a visitor's rows only grow.
+HISTORY_LOOKBACK = 30
+# The keyword search costs one lookup per distinct word, under the write lock.
+KEYWORD_CHARS = 1_500
 
 
 @dataclass(frozen=True)
@@ -64,15 +74,46 @@ class Prepared:
     citations: list[Citation]
 
 
+def has_questions_left(share: ShareLink) -> bool:
+    """A cheap look before any work; `_take_question` is what really counts."""
+    return share.used_on != today() or share.used_count < share.daily_limit
+
+
+async def embed_question(
+    sessions: sessionmaker[Session], share_id: int, question: str
+) -> tuple[object, list[float]]:
+    """The question as a vector, and the index it belongs to."""
+    # Keep numpy/onnxruntime lazy: only chat and ingestion need this module.
+    from modules.embedding import encoder
+
+    try:
+        spec = await transact_fresh(sessions, _search_spec)
+        vectors = await run_in_threadpool(
+            encoder.embed, spec, [question], encoder.Purpose.QUERY
+        )
+    except EmbeddingNotChosenError as error:
+        logger.warning("share %s cannot search: %s", share_id, type(error).__name__)
+        raise model_unavailable() from error
+    return spec, vectors[0]
+
+
 def prepare(
-    session: Session, share_id: int, visitor: str, question: str, share_of
+    session: Session,
+    share_id: int,
+    visitor: str,
+    question: str,
+    embedded: tuple[object, list[float]],
+    share_of,
 ) -> Prepared:
     """One transaction. `share_of` re-reads and re-authorises the link inside it."""
     share: ShareLink = share_of(session)
     if share.id != share_id:
         raise link_unavailable()
+    spec, query_embedding = embedded
     try:
-        _require_search(session)
+        # The owner changed the search model between the two steps.
+        if require_active_index(session).spec != spec:
+            raise model_unavailable()
         resolved = guest_model(session, share)
     except (EmbeddingNotChosenError, *MODEL_UNAVAILABLE) as error:
         logger.warning("share %s cannot answer: %s", share.id, type(error).__name__)
@@ -80,7 +121,13 @@ def prepare(
 
     scope = resolved_scope(session, share)
     history, sources = _history(session, share, visitor, set(scope.ids))
-    hits = retrieve(session, share.workspace_id, question, scope=scope)
+    hits = retrieve(
+        session,
+        share.workspace_id,
+        question[:KEYWORD_CHARS],
+        scope=scope,
+        query_embedding=query_embedding,
+    )
     grounding = build_context(hits, resolved.tier, scope.counts.indexing)
     day = _take_question(session, share)
 
@@ -125,12 +172,13 @@ def prepare(
     )
 
 
-def _require_search(session: Session) -> None:
-    # Keep numpy/onnxruntime lazy: only chat and ingestion need this module.
+def _search_spec(session: Session) -> object:
     from modules.embedding.encoder import missing_files
 
-    if missing_files(require_active_index(session).spec):
+    spec = require_active_index(session).spec
+    if missing_files(spec):
         raise EmbeddingNotChosenError
+    return spec
 
 
 def _history(
@@ -138,13 +186,7 @@ def _history(
 ) -> tuple[list[tuple[str, str]], set[int]]:
     """The visitor's latest answered turns that may still be shown, and the
     documents they came from, which this turn then depends on too."""
-    turns = list(
-        session.scalars(
-            select(ShareTurn)
-            .where(ShareTurn.share_id == share.id, ShareTurn.visitor_hash == visitor)
-            .order_by(ShareTurn.id)
-        )
-    )
+    turns = latest_turns(session, share.id, visitor, HISTORY_LOOKBACK)
     kept, visible = sort_turns(session, turns, allowed)
     usable = [
         turn
@@ -159,6 +201,19 @@ def _history(
         )
     )
     return [(turn.question, turn.answer) for turn in usable], documents
+
+
+def latest_turns(
+    session: Session, share_id: int, visitor: str, limit: int
+) -> list[ShareTurn]:
+    """This visitor's newest turns, oldest first."""
+    newest = session.scalars(
+        select(ShareTurn)
+        .where(ShareTurn.share_id == share_id, ShareTurn.visitor_hash == visitor)
+        .order_by(ShareTurn.id.desc())
+        .limit(limit)
+    )
+    return list(newest)[::-1]
 
 
 def _take_question(session: Session, share: ShareLink) -> str:
@@ -308,12 +363,6 @@ class Reply:
                 "created_at": iso(prepared.created_at),
             }
         )
-        yield _frame(
-            {
-                "type": "citation-catalog",
-                "items": [asdict(citation) for citation in prepared.citations],
-            }
-        )
         try:
             async for text in self._deltas():
                 if self.run.stopped.is_set():
@@ -330,19 +379,20 @@ class Reply:
             yield _frame({"type": "error", "code": "model_unavailable"})
             yield _DONE
             return
-        if self.run.stopped.is_set():
-            await self.settle()
-            yield _frame({"type": "error", "code": "link_unavailable"})
-            yield _DONE
-            return
-        self.ending = None
+        if not self.run.stopped.is_set():
+            self.ending = None
         await self.settle()
         answer, used = resolve_citations("".join(self.parts), prepared.citations)
+        closing = [{"type": "completed", "text": answer}]
         if used:
-            yield _frame(
-                {"type": "citations", "items": [asdict(citation) for citation in used]}
-            )
-        yield _frame({"type": "completed", "text": answer})
+            items = [asdict(citation) for citation in used]
+            closing.insert(0, {"type": "citations", "items": items})
+        # Checked before each one: the owner may stop the link while we wait.
+        for frame in closing:
+            if self.run.stopped.is_set():
+                yield _frame({"type": "error", "code": "link_unavailable"})
+                break
+            yield _frame(frame)
         yield _DONE
 
     async def _deltas(self) -> AsyncIterator[str]:
@@ -371,12 +421,19 @@ class Reply:
         ).__aiter__()
         loop = asyncio.get_running_loop()
         deadline = loop.time() + REPLY_SECONDS
+        pending: asyncio.Future | None = None
         try:
             while True:
+                pending = asyncio.ensure_future(anext(stream))
+                while not pending.done():
+                    if self.run.stopped.is_set():
+                        return
+                    left = deadline - loop.time()
+                    if left <= 0:
+                        raise TimeoutError
+                    await asyncio.wait({pending}, timeout=min(STOP_POLL_SECONDS, left))
                 try:
-                    delta = await asyncio.wait_for(
-                        anext(stream), max(0.0, deadline - loop.time())
-                    )
+                    delta = pending.result()
                 except StopAsyncIteration:
                     return
                 # A model's thinking and its progress are not the visitor's to see.
@@ -387,6 +444,10 @@ class Reply:
                 yield delta.text
         finally:
             with anyio.CancelScope(shield=True):
+                # A stream still being read cannot be closed.
+                if pending is not None and not pending.done():
+                    pending.cancel()
+                    await asyncio.wait({pending})
                 await stream.aclose()
 
 

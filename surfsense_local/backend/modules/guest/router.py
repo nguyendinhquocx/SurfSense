@@ -16,7 +16,14 @@ from modules.documents.models import Document
 from modules.documents.original_file import original_path
 from modules.guest import auth
 from modules.guest.errors import GuestError, not_found
-from modules.guest.turns import Reply, prepare, public_citation
+from modules.guest.turns import (
+    Reply,
+    embed_question,
+    has_questions_left,
+    latest_turns,
+    prepare,
+    public_citation,
+)
 from modules.shares.clock import iso
 from modules.shares.models import ShareLink, ShareTurn
 from modules.shares.runs import GuestRuns
@@ -25,6 +32,8 @@ from modules.shares.scope import resolved_scope, sort_turns
 router = APIRouter(prefix="/guest", tags=["guest"])
 
 MAX_QUESTION_CHARS = 4_000
+# The newest turns a visitor can read back.
+SHOWN_TURNS = 50
 # A question is a few kilobytes of JSON; anything far past that is not one.
 _MAX_BODY_BYTES = 32_768
 
@@ -172,13 +181,7 @@ def _visible_turns(
 def list_turns(
     share: OpenLinkDep, session: SessionDep, visitor: VisitorDep
 ) -> list[GuestTurn]:
-    turns = list(
-        session.scalars(
-            select(ShareTurn)
-            .where(ShareTurn.share_id == share.id, ShareTurn.visitor_hash == visitor)
-            .order_by(ShareTurn.id)
-        )
-    )
+    turns = latest_turns(session, share.id, visitor, SHOWN_TURNS)
     return [
         GuestTurn(
             id=turn.id,
@@ -209,7 +212,7 @@ def read_citation(
     if not _visible_turns(session, share, [turn]):
         raise not_found()
     for entry in turn.citations:
-        if entry["chunk_id"] == chunk_id:
+        if entry["chunk_id"] == chunk_id and entry["used"]:
             return entry["passage"]
     raise not_found()
 
@@ -264,6 +267,8 @@ async def ask(request: Request) -> StreamingResponse:
     sessions = request.app.state.session_factory
     share = await transact_fresh(sessions, _locked_link, token)
     auth.require_unlocked(request, share)
+    if not has_questions_left(share):
+        raise GuestError(429, "quota_exhausted")
 
     minted = Response()
     visitor = auth.visitor_of(request) or auth.new_visitor(minted)
@@ -280,8 +285,9 @@ async def ask(request: Request) -> StreamingResponse:
         return current
 
     try:
+        embedded = await embed_question(sessions, share.id, question)
         prepared = await transact_fresh(
-            sessions, prepare, share.id, visitor, question, authorised
+            sessions, prepare, share.id, visitor, question, embedded, authorised
         )
     except BaseException:
         runs.finish(run)

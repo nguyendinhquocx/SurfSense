@@ -63,6 +63,7 @@ def share_read(session: Session, share: ShareLink) -> ShareRead:
     except MODEL_UNAVAILABLE:
         available = False
     return ShareRead(
+        workspace_id=share.workspace_id,
         id=share.id,
         name=share.name,
         link=link_url(share),

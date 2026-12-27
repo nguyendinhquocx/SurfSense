@@ -44,9 +44,11 @@ async def test_a_visitor_asks_and_reads_only_the_links_sources(world: World) -> 
     events = await ask(visitor, share, "What is the salary codename ZEBRA9?")
 
     kinds = [event["type"] for event in events]
-    assert kinds[:2] == ["accepted", "citation-catalog"]
+    assert kinds[0] == "accepted"
+    # Only what the answer cites is named; candidates stay on the server.
+    assert "citation-catalog" not in kinds
     assert kinds[-2:] == ["citations", "completed"]
-    assert {item["document_id"] for item in events[1]["items"]} == {world.public_id}
+    assert {item["document_id"] for item in events[-2]["items"]} == {world.public_id}
     assert "twelve months" in world.model.prompts()
     assert "INTERNAL" not in world.model.prompts()
     assert world.owner_model.asked == []
@@ -254,7 +256,7 @@ async def test_a_removed_source_takes_its_answers_with_it(world: World) -> None:
     visitor = world.visitor()
     events = await ask(visitor, share)
     headers = token_of(share)
-    chunk_id = events[1]["items"][0]["chunk_id"]
+    chunk_id = events[-2]["items"][0]["chunk_id"]
 
     elsewhere = await world.folder("Elsewhere")
     await world.upload(elsewhere, "other.txt", "Opening hours are nine to five.")
@@ -412,7 +414,10 @@ async def test_logs_hold_no_token_password_or_question(
 
 
 async def _turn_in_progress(
-    world: World, share: dict, during: "asyncio.Future | None" = None
+    world: World,
+    share: dict,
+    during: "asyncio.Future | None" = None,
+    release: bool = True,
 ) -> str:
     """Ask over a real socket, run `during` once the first words arrive."""
     app = world.app
@@ -440,7 +445,8 @@ async def _turn_in_progress(
                 if not acted and '"delta"' in line:
                     acted = True
                     await during()
-                    world.model.stall.set()
+                    if release:
+                        world.model.stall.set()
     finally:
         server.should_exit = True
         with contextlib.suppress(RuntimeError):
@@ -541,3 +547,97 @@ async def test_the_host_answers_two_visitors_at_a_time(world: World) -> None:
         runs.finish(run)
     assert (await ask(world.visitor(), share))[-1]["type"] == "completed"
     assert not runs._runs
+
+
+async def test_a_spent_link_costs_no_model_work(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    share = await world.share(daily_limit=1)
+    visitor = world.visitor()
+    await ask(visitor, share)
+    embedded: list[str] = []
+    monkeypatch.setattr(
+        "modules.embedding.encoder.embed",
+        lambda _spec, texts, _p: embedded.extend(texts),
+    )
+
+    reply = await visitor.post(
+        "/api/guest/turns", json={"text": "again"}, headers=token_of(share)
+    )
+
+    assert (reply.status_code, reply.json()) == (429, {"code": "quota_exhausted"})
+    assert embedded == []
+
+
+async def test_a_passage_the_answer_did_not_cite_is_not_readable(world: World) -> None:
+    share = await world.share()
+    visitor = world.visitor()
+    world.model.deltas = ["I cannot tell from these sources."]
+    events = await ask(visitor, share)
+    turn_id = events[0]["turn_id"]
+    with create_session_factory(world.engine)() as session:
+        candidates = [
+            row["chunk_id"] for row in session.get(ShareTurn, turn_id).citations
+        ]
+    assert candidates
+
+    reply = await visitor.get(
+        f"/api/guest/turns/{turn_id}/citations/{candidates[0]}",
+        headers=token_of(share),
+    )
+
+    assert (reply.status_code, reply.json()) == (404, {"code": "not_found"})
+
+
+async def test_a_revoke_ends_a_reply_whose_model_has_gone_silent(world: World) -> None:
+    share = await world.share()
+    world.model.stall = threading.Event()
+    loop = asyncio.get_running_loop()
+    revoked_at = 0.0
+
+    async def revoke() -> None:
+        nonlocal revoked_at
+        await world.owner.delete(f"/shares/{share['id']}")
+        revoked_at = loop.time()
+
+    received = await _turn_in_progress(world, share, revoke, release=False)
+
+    # The stub holds its next words for ten seconds; the revoke does not wait.
+    assert loop.time() - revoked_at < 5
+    assert frames(received)[-1] == {"type": "error", "code": "link_unavailable"}
+    assert not world.app.state.guest_runs._runs
+
+
+async def test_a_revoke_while_the_reply_is_saved_holds_back_the_answer(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    share = await world.share()
+    settle = guest_turns.Reply.settle
+
+    async def settle_then_revoke(reply: guest_turns.Reply) -> None:
+        first = not reply.saved
+        await settle(reply)
+        if first:
+            await world.owner.delete(f"/shares/{share['id']}")
+
+    monkeypatch.setattr(guest_turns.Reply, "settle", settle_then_revoke)
+
+    events = await ask(world.visitor(), share)
+
+    kinds = [event["type"] for event in events]
+    assert "completed" not in kinds and "citations" not in kinds
+    assert events[-1] == {"type": "error", "code": "link_unavailable"}
+
+
+async def test_a_visitor_reads_back_only_the_newest_turns(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("modules.guest.router.SHOWN_TURNS", 2)
+    share = await world.share()
+    visitor = world.visitor()
+    for question in ("first", "second", "third"):
+        await ask(visitor, share, question)
+
+    history = (await visitor.get("/api/guest/turns", headers=token_of(share))).json()
+
+    assert [turn["question"] for turn in history] == ["second", "third"]
