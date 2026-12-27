@@ -171,6 +171,14 @@ describe("guest states and controls", () => {
       )
     }
   )
+  it("moves typing focus to the composer without focusing it on load", async () => {
+    vi.stubGlobal("fetch", mockApi(false))
+    render(<App />)
+    const input = await screen.findByRole("textbox")
+    expect(document.activeElement).not.toBe(input)
+    fireEvent.keyDown(document.body, { key: "a" })
+    expect(document.activeElement).toBe(input)
+  })
   it("submits Enter but not Shift+Enter", async () => {
     const fetcher = mockApi(false)
     vi.stubGlobal("fetch", fetcher)

@@ -1,6 +1,5 @@
 import { createRoot } from "react-dom/client"
 import "../index.css"
-import "./style.css"
 import { App } from "./app"
 
 // Opening another link in the same tab only changes the fragment.

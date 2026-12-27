@@ -33,6 +33,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { DetailPanel } from "@/components/ui/detail-panel"
 import { ResizeHandle } from "@/components/ui/resize-handle"
+import { useTypeAnywhere } from "@/hooks/use-type-anywhere"
 import { DownloadIcon, File02Icon, Pdf01Icon } from "@/components/ui/icons"
 import { t } from "./messages"
 
@@ -82,6 +83,8 @@ export function App() {
   >("loading")
   const [password, setPassword] = useState("")
   const [text, setText] = useState("")
+  const textarea = useRef<HTMLTextAreaElement>(null)
+  useTypeAnywhere(() => textarea.current)
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   const [sources, setSources] = useState<Source[]>([])
@@ -324,25 +327,28 @@ export function App() {
   }
   if (!token)
     return (
-      <main className="center">
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-background p-6 text-center">
         <h1>{t("invite")}</h1>
       </main>
     )
   if (phase === "loading")
     return (
-      <main className="center" role="status">
+      <main
+        className="flex min-h-dvh flex-col items-center justify-center bg-background p-6 text-center"
+        role="status"
+      >
         {t("loading")}
       </main>
     )
   if (phase === "unavailable")
     return (
-      <main className="center">
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-background p-6 text-center">
         <h1>{t("unavailable")}</h1>
       </main>
     )
   if (phase === "failed")
     return (
-      <main className="center">
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-background p-6 text-center">
         <p>{t("failure")}</p>
         <Button
           variant="bare"
@@ -358,12 +364,16 @@ export function App() {
     )
   if (phase === "password")
     return (
-      <main className="center">
-        <form className="unlock" onSubmit={unlock}>
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-background p-6 text-center">
+        <form
+          className="grid w-full max-w-xs gap-3 text-left"
+          onSubmit={unlock}
+        >
           <h1>{share?.name}</h1>
           <label htmlFor="password">{t("password")}</label>
           <input
             id="password"
+            className="rounded-xl border bg-card px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -567,6 +577,7 @@ export function App() {
             onSubmit={ask}
           >
             <textarea
+              ref={textarea}
               className="min-h-14 min-w-0 flex-1 resize-none bg-transparent px-3 py-3 text-sm outline-none"
               aria-label={t("ask")}
               placeholder={t("ask")}
