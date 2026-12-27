@@ -122,7 +122,7 @@ export const FolderRow = memo(function FolderRow({
       )}
       ref={ref}
       className={cn(
-        "group/source relative flex h-8 w-full min-w-0 items-center gap-1 overflow-hidden rounded-lg border border-transparent pr-2 pl-1 outline-none select-none hover:bg-muted focus-visible:border-ring dark:hover:bg-muted/50",
+        "group/source relative flex h-8 w-full min-w-0 items-center gap-1 overflow-hidden rounded-lg border border-transparent pr-2 pl-1 outline-none select-none hover:bg-muted focus-visible:border-ring dark:hover:bg-muted/50 [@media(hover:none)]:h-10 [@media(hover:none)]:pr-11",
         (menuOpen || dropping) && "bg-muted dark:bg-muted/50",
         dropping && "border-ring"
       )}
@@ -206,7 +206,7 @@ export const FolderRow = memo(function FolderRow({
                 type="button"
                 size="icon-sm"
                 variant="ghost"
-                className="size-6 shrink-0 opacity-0 group-hover/source:opacity-100 group-focus-visible/source:opacity-100 hover:bg-transparent focus-visible:opacity-100 data-popup-open:bg-accent data-popup-open:opacity-100"
+                className="size-6 shrink-0 opacity-0 group-hover/source:opacity-100 group-focus-visible/source:opacity-100 hover:bg-transparent focus-visible:opacity-100 data-popup-open:bg-accent data-popup-open:opacity-100 [@media(hover:none)]:size-10 [@media(hover:none)]:opacity-100"
                 aria-label={intl.formatMessage(
                   {
                     id: "sources_folder_actions_aria",

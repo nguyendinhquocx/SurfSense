@@ -546,7 +546,7 @@ function ChatList({
                 className={cn(
                   "shrink-0 overflow-hidden text-xs text-muted-foreground transition-[opacity,width]",
                   "group-focus-within:w-0 group-focus-within:opacity-0",
-                  "group-hover:w-0 group-hover:opacity-0",
+                  "group-hover:w-0 group-hover:opacity-0 [@media(hover:none)]:w-0 [@media(hover:none)]:opacity-0",
                   openDropdownId === thread.id && "w-0 opacity-0"
                 )}
               />
@@ -563,7 +563,7 @@ function ChatList({
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-transparent data-popup-open:bg-accent data-popup-open:opacity-100"
+                      className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-transparent data-popup-open:bg-accent data-popup-open:opacity-100 [@media(hover:none)]:size-10 [@media(hover:none)]:opacity-100"
                       aria-label={intl.formatMessage(
                         {
                           id: "chat_chats_dialog_row_actions_aria",

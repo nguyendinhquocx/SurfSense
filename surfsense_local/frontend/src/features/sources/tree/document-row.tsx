@@ -179,7 +179,7 @@ export const DocumentRow = memo(function DocumentRow({
             onMouseLeave={() => setRowHovered(false)}
           >
             {/* The row's own height, with a recording's line below it. */}
-            <div className="flex h-7.5 min-w-0 items-center gap-1.5">
+            <div className="flex h-7.5 min-w-0 items-center gap-1.5 [@media(hover:none)]:h-10 [@media(hover:none)]:pr-10">
               <span className="relative flex size-7 shrink-0 items-center justify-center">
                 {ready ? (
                   <Checkbox
@@ -312,7 +312,7 @@ export const DocumentRow = memo(function DocumentRow({
                       type="button"
                       size="icon-sm"
                       variant="ghost"
-                      className="size-6 shrink-0 opacity-0 group-hover/source:opacity-100 hover:bg-transparent focus-visible:opacity-100 data-popup-open:bg-accent data-popup-open:opacity-100"
+                      className="size-6 shrink-0 opacity-0 group-hover/source:opacity-100 hover:bg-transparent focus-visible:opacity-100 data-popup-open:bg-accent data-popup-open:opacity-100 [@media(hover:none)]:size-10 [@media(hover:none)]:opacity-100"
                       aria-label={intl.formatMessage(
                         {
                           id: "sources_row_actions_aria",
