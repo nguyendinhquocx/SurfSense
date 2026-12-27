@@ -11,11 +11,14 @@ let travelling = false
 // Opened while that travel was still on its way: pushed when it lands.
 const waiting: Layer[] = []
 let listening = false
+// Entries from before a reload carry another one, and count as no layer.
+const PAGE = Math.random().toString(36).slice(2)
 
 // Each entry says how deep it is, so Back, Forward and entries left over
 // from before a reload can be told apart.
 function push(layer: Layer) {
-  history.pushState({ overlay: layers.indexOf(layer) + 1 }, "")
+  const overlay = layers.indexOf(layer) + 1
+  history.pushState({ overlay, page: PAGE }, "")
 }
 
 function onPop(event: PopStateEvent) {
@@ -24,7 +27,7 @@ function onPop(event: PopStateEvent) {
     waiting.splice(0).forEach(push)
     return
   }
-  const depth: number = event.state?.overlay ?? 0
+  const depth: number = event.state?.page === PAGE ? event.state.overlay : 0
   if (depth > layers.length) {
     // Forward, onto an entry whose layer is gone: step back off it.
     travelling = true

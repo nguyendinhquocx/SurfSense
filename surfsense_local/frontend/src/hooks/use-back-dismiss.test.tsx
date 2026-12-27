@@ -76,6 +76,16 @@ describe("useBackDismiss", () => {
     await waitFor(() => expect(shown()).toBe("- -"))
   })
 
+  it("closes on Back over an entry left from before a reload", async () => {
+    render(<Layers />)
+    history.pushState({ overlay: 1, page: "before" }, "")
+    click("drawer")
+
+    await back()
+
+    await waitFor(() => expect(shown()).toBe("- -"))
+  })
+
   it("closes on Escape and gives its history entry back", async () => {
     render(<Layers />)
     history.replaceState({ here: true }, "")
