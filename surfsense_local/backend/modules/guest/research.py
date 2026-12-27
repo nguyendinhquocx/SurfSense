@@ -171,8 +171,12 @@ def merge(held: list[Hit], found: list[Hit]) -> list[Hit]:
     return merged
 
 
-def record_sources(session: Session, turn: ShareTurn, hits: list[Hit]) -> None:
-    """Write which documents are about to reach the model, before they do."""
+def record_sources(session: Session, turn: ShareTurn, hits: list[Hit]) -> bool:
+    """Write which documents are about to reach the model, before they do.
+
+    False, and nothing written, once a source the turn already rests on is gone:
+    counting again would hide that, and the turn must stay provably stale.
+    """
     recorded = set(
         session.scalars(
             select(ShareTurnSource.document_id).where(
@@ -180,10 +184,13 @@ def record_sources(session: Session, turn: ShareTurn, hits: list[Hit]) -> None:
             )
         )
     )
+    if len(recorded) != turn.source_count:
+        return False
     added = {hit.document_id for hit in hits} - recorded
     session.add_all(
         ShareTurnSource(turn_id=turn.id, document_id=document_id)
         for document_id in added
     )
-    turn.source_count = len(recorded | added)
+    turn.source_count += len(added)
     session.flush()
+    return True

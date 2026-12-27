@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from modules.guest import research
+from modules.guest import turns as guest_turns
 from modules.shares.models import ShareTurn, ShareTurnSource
 from shared.db import create_session_factory
 from shared.search import Hit
@@ -123,3 +124,47 @@ def test_what_one_answer_carries_is_bounded() -> None:
 
     assert len({hit.chunk_id for hit in merged}) == len(merged)
     assert sum(len(hit.content) for hit in merged) <= research.MAX_CHARS
+
+
+async def test_a_source_lost_meanwhile_stays_counted(world: World) -> None:
+    share = await world.share()
+    await ask(world.visitor(), share)
+    with create_session_factory(world.engine)() as session:
+        turn = session.scalars(select(ShareTurn)).one()
+        # As a cascade leaves it: one document it rests on no longer has a row.
+        turn.source_count += 1
+        counted = turn.source_count
+        found = [Hit(999, world.secret_id, "later", None, None, 0.0)]
+
+        assert research.record_sources(session, turn, found) is False
+        assert turn.source_count == counted
+        assert set(session.scalars(select(ShareTurnSource.document_id))) == {
+            world.public_id
+        }
+
+
+async def test_research_that_cannot_be_applied_still_answers(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*args: object) -> None:
+        raise RuntimeError("database")
+
+    def more(
+        session: object,
+        prepared: object,
+        plan_: object,
+        spec: object,
+        vectors: object,
+        held: list,
+    ) -> list:
+        return [*held, held[0]]
+
+    monkeypatch.setattr(guest_turns, "_round", more)
+    monkeypatch.setattr(guest_turns, "_regrounded", broken)
+    share = await world.share(answer_mode="agentic")
+    world.model.queued = [plan(search=["warranty"], read=[], done=True)]
+
+    events = await ask(world.visitor(), share)
+
+    assert events[-1]["type"] == "completed"
+    assert events[-2]["type"] == "citations"

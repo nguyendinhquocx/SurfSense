@@ -253,7 +253,8 @@ def _round(
         session, share.workspace_id, scope, prepared.documents, plan, vectors
     )
     merged = research.merge(held, found)
-    research.record_sources(session, turn, merged)
+    if not research.record_sources(session, turn, merged):
+        return None
     return merged
 
 
@@ -635,9 +636,17 @@ class Reply:
                 type(error).__name__,
             )
         if len(hits) > len(prepared.hits) and not self.run.stopped.is_set():
-            self.prepared = await transact_fresh(
-                self.sessions, _regrounded, prepared, hits
-            )
+            try:
+                self.prepared = await transact_fresh(
+                    self.sessions, _regrounded, prepared, hits
+                )
+            except Exception as error:
+                # Rolled back: the first passages and their snapshots still stand.
+                logger.warning(
+                    "share %s research not applied: %s",
+                    prepared.share_id,
+                    type(error).__name__,
+                )
 
     async def _deltas(self) -> AsyncIterator[str]:
         prepared = self.prepared
