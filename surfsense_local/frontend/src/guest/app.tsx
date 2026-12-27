@@ -8,6 +8,7 @@ import {
   useState,
 } from "react"
 
+const Answer = lazy(() => import("./answer"))
 const PdfViewer = lazy(() =>
   import("../features/file-viewers/pdf-viewer").then((module) => ({
     default: module.PdfViewer,
@@ -63,37 +64,6 @@ function Pdf({
         load={load}
       />
     </Suspense>
-  )
-}
-function Answer({
-  turn,
-  open,
-}: {
-  turn: Turn
-  open: (id: number, trigger: HTMLElement) => void
-}) {
-  const pieces = turn.answer.split(/(\[citation:\d+\])/g)
-  return (
-    <div className="answer">
-      {pieces.map((part, i) => {
-        const match = /^\[citation:(\d+)\]$/.exec(part)
-        if (!match) return <span key={i}>{part}</span>
-        const id = Number(match[1])
-        const citation = turn.citations.find((c) => c.chunk_id === id)
-        return citation ? (
-          <Button
-            variant="bare"
-            static
-            className="citation"
-            key={i}
-            onClick={(e) => open(id, e.currentTarget)}
-            aria-label={`${t("citation")}: ${citation.title}`}
-          >
-            {citation.title}
-          </Button>
-        ) : null
-      })}
-    </div>
   )
 }
 export function App() {
@@ -492,8 +462,11 @@ export function App() {
             })
           )}
         </aside>
-        <main className="chat">
-          <div className="conversation" ref={conversation}>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div
+            className="min-h-0 flex-1 overflow-y-auto py-4"
+            ref={conversation}
+          >
             {turns
               .filter(
                 (turn) =>
@@ -501,23 +474,47 @@ export function App() {
                   (turn.conversation ?? "") === currentConversation
               )
               .map((turn) => (
-                <article key={turn.id}>
-                  <p className="question">{turn.question}</p>
-                  <Answer
-                    turn={turn}
-                    open={(chunk, element) => {
-                      trigger.current = element
-                      setPassage(null)
-                      setError("")
-                      setPanel({ turn: turn.id, chunk })
-                    }}
-                  />
+                <article
+                  key={turn.id}
+                  className="mx-auto w-full max-w-2xl min-w-0 px-6 max-[800px]:px-4"
+                >
+                  <div className="flex justify-end py-3">
+                    <p className="max-w-[78%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm leading-6 whitespace-pre-wrap text-primary-foreground">
+                      {turn.question}
+                    </p>
+                  </div>
+                  <div className="min-w-0 py-4">
+                    <Suspense fallback={null}>
+                      <Answer
+                        turn={turn}
+                        streaming={pending && turn.id === turns.at(-1)?.id}
+                        open={(chunk, element) => {
+                          trigger.current = element
+                          setFile(null)
+                          setPassage(null)
+                          setError("")
+                          setPanel({ turn: turn.id, chunk })
+                        }}
+                      />
+                    </Suspense>
+                  </div>
                 </article>
               ))}
-            {pending && <p role="status">{t("answering")}</p>}
+            {pending && (
+              <p
+                role="status"
+                className="mx-auto max-w-2xl px-6 text-sm text-muted-foreground"
+              >
+                {t("answering")}
+              </p>
+            )}
           </div>
-          <form className="composer" onSubmit={ask}>
+          <form
+            className="relative mx-auto mb-4 flex w-[calc(100%-2rem)] max-w-2xl items-end rounded-2xl border bg-card p-1.5 shadow-sm"
+            onSubmit={ask}
+          >
             <textarea
+              className="min-h-14 min-w-0 flex-1 resize-none bg-transparent px-3 py-3 text-sm outline-none"
               aria-label={t("ask")}
               placeholder={t("ask")}
               maxLength={4000}
@@ -535,14 +532,21 @@ export function App() {
               }}
             />
             <Button
-              variant="bare"
-              static
+              variant="default"
+              size="sm"
               type="submit"
               disabled={pending || !text.trim()}
             >
               {t("send")}
             </Button>
-            {error && <p role="alert">{error}</p>}
+            {error && (
+              <p
+                role="alert"
+                className="absolute bottom-full left-2 mb-2 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
           </form>
         </main>
         {(panel || file) && (

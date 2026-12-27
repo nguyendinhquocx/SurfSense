@@ -170,7 +170,7 @@ describe("guest states and controls", () => {
     vi.stubGlobal("fetch", mockApi(false))
     render(<App />)
     const trigger = await screen.findByRole("button", {
-      name: /citation: Guide|trích dẫn: Guide/i,
+      name: /cited chunk 2|trích dẫn.*2/i,
     })
     trigger.focus()
     fireEvent.click(trigger)

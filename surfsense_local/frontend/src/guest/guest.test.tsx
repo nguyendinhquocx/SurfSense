@@ -179,7 +179,9 @@ describe("guest link", () => {
         )
     )
     render(<App />)
-    expect(await screen.findByText("Second answer")).toBeTruthy()
+    expect(
+      await screen.findByText("Second answer", {}, { timeout: 5000 })
+    ).toBeTruthy()
     expect(screen.queryByText("First answer")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "First question" }))
     expect(screen.getByText("First answer")).toBeTruthy()
@@ -190,6 +192,41 @@ describe("guest link", () => {
       })
     )
     expect(screen.queryByText("First answer")).toBeNull()
+  })
+  it("renders markdown without third-party images or links", async () => {
+    const turn = {
+      id: 1,
+      conversation: "first_123",
+      question: "Question",
+      answer:
+        "## Heading\n\n**Bold** and [outside](https://example.com) ![remote](https://example.com/image.png)",
+      citations: [],
+      ending: null,
+      created_at: "now",
+    }
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockImplementation((path: string) =>
+          Promise.resolve(
+            path.endsWith("/share")
+              ? json(share)
+              : path.endsWith("/sources")
+                ? json([])
+                : json([turn])
+          )
+        )
+    )
+    render(<App />)
+    expect(
+      await screen.findByRole("heading", { name: "Heading" }, { timeout: 5000 })
+    ).toBeTruthy()
+    expect(screen.getByText("Bold").getAttribute("data-streamdown")).toBe(
+      "strong"
+    )
+    expect(screen.queryByRole("link", { name: "outside" })).toBeNull()
+    expect(screen.queryByRole("img", { name: "remote" })).toBeNull()
   })
   it("streams answer and opens citation", async () => {
     const citation = {
@@ -236,7 +273,7 @@ describe("guest link", () => {
     await waitFor(() => expect(screen.getByText("Answer")).toBeTruthy())
     fireEvent.click(
       screen.getByRole("button", {
-        name: /citation: Source|trích dẫn: Source/i,
+        name: /cited chunk 7|trích dẫn.*7/i,
       })
     )
     expect(await screen.findByText("Passage")).toBeTruthy()
