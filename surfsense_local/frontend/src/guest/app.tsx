@@ -9,6 +9,11 @@ import {
 } from "react"
 
 const Answer = lazy(() => import("./answer"))
+const CitationPanelView = lazy(() =>
+  import("../features/chat/citation-panel-view").then((module) => ({
+    default: module.CitationPanelView,
+  }))
+)
 const PdfViewer = lazy(() =>
   import("../features/file-viewers/pdf-viewer").then((module) => ({
     default: module.PdfViewer,
@@ -26,6 +31,8 @@ import {
   type Turn,
 } from "./api"
 import { Button } from "@/components/ui/button"
+import { DetailPanel } from "@/components/ui/detail-panel"
+import { ResizeHandle } from "@/components/ui/resize-handle"
 import { DownloadIcon, File02Icon, Pdf01Icon } from "@/components/ui/icons"
 import { t } from "./messages"
 
@@ -99,6 +106,14 @@ export function App() {
   )
   const [passage, setPassage] = useState<Passage | null>(null)
   const [file, setFile] = useState<Source | null>(null)
+  const [panelWidth, setPanelWidth] = useState(() => {
+    const saved = Number(localStorage.getItem("guest-detail-width"))
+    return Number.isFinite(saved) && saved >= 280 ? Math.min(saved, 800) : 380
+  })
+  const keepPanelWidth = (width: number) => {
+    setPanelWidth(width)
+    localStorage.setItem("guest-detail-width", String(width))
+  }
   const trigger = useRef<HTMLElement | null>(null)
   const sourceTrigger = useRef<HTMLButtonElement>(null)
   const controller = useRef<AbortController | null>(null)
@@ -140,7 +155,6 @@ export function App() {
     void Promise.resolve().then(load)
     return () => controller.current?.abort()
   }, [load])
-  const panelClose = useRef<HTMLButtonElement>(null)
   const [pdfActions, setPdfActions] = useState<HTMLElement | null>(null)
   const conversation = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -148,9 +162,6 @@ export function App() {
     if (box) box.scrollTop = box.scrollHeight
   }, [turns, phase])
   const sourceClose = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (panel || file) panelClose.current?.focus()
-  }, [panel, file])
   useEffect(() => {
     if (sourceOpen) sourceClose.current?.focus()
   }, [sourceOpen])
@@ -550,40 +561,50 @@ export function App() {
           </form>
         </main>
         {(panel || file) && (
-          <aside
-            className="detail"
-            role="dialog"
-            aria-label={file?.title ?? t("citation")}
-          >
-            <div className="panel-head">
-              <h2>{file?.title ?? passage?.title ?? t("citation")}</h2>
-              <div className="panel-actions">
-                {file && <div ref={setPdfActions} />}
-                <Button
-                  variant="bare"
-                  static
-                  ref={panelClose}
-                  onClick={closePanel}
+          <>
+            <ResizeHandle
+              side="end"
+              value={panelWidth}
+              min={280}
+              max={Math.max(280, Math.min(800, window.innerWidth - 560))}
+              label={t("resizePanel")}
+              controls="guest-detail"
+              onValueChange={setPanelWidth}
+              onValueCommitted={keepPanelWidth}
+              onReset={() => keepPanelWidth(380)}
+              className="max-[800px]:hidden"
+            />
+            <div
+              id="guest-detail"
+              role="dialog"
+              aria-label={file?.title ?? t("citation")}
+              className="h-full min-w-0 shrink-0 max-[800px]:absolute max-[800px]:inset-0 max-[800px]:z-40 max-[800px]:w-full!"
+              style={{ width: `min(${panelWidth}px, calc(100% - 520px))` }}
+            >
+              {file && api ? (
+                <DetailPanel
+                  title={file.title}
+                  ariaLabel={file.title}
+                  closeLabel={t("close")}
+                  onClose={closePanel}
+                  flush
+                  actions={<div ref={setPdfActions} />}
                 >
-                  {t("close")}
-                </Button>
-              </div>
+                  <Pdf api={api} source={file} actions={pdfActions} />
+                </DetailPanel>
+              ) : panel ? (
+                <Suspense fallback={<p>{t("loading")}</p>}>
+                  <CitationPanelView
+                    chunkId={panel.chunk}
+                    data={passage ?? undefined}
+                    isLoading={!passage && !error}
+                    error={error || undefined}
+                    onClose={closePanel}
+                  />
+                </Suspense>
+              ) : null}
             </div>
-            {file && api ? (
-              <Pdf api={api} source={file} actions={pdfActions} />
-            ) : passage ? (
-              passage.chunks.map((chunk) => (
-                <p
-                  className={chunk.id === panel?.chunk ? "cited" : ""}
-                  key={chunk.id}
-                >
-                  {chunk.content}
-                </p>
-              ))
-            ) : (
-              <p>{error || t("loading")}</p>
-            )}
-          </aside>
+          </>
         )}
       </div>
     </div>

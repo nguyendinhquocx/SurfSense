@@ -462,6 +462,7 @@
   "guest_password_label": "Mật khẩu",
   "guest_quota_error": "Đã hết lượt hỏi hôm nay.",
   "guest_retry_button": "Thử lại",
+  "guest_resize_panel_aria": "Điều chỉnh độ rộng khung chi tiết",
   "guest_send_button": "Gửi",
   "guest_sources_title": "Nguồn",
   "guest_new_conversation_button": "Cuộc trò chuyện mới",

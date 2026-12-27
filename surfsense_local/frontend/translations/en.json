@@ -462,6 +462,7 @@
   "guest_password_label": "Password",
   "guest_quota_error": "The daily question limit has been reached.",
   "guest_retry_button": "Try again",
+  "guest_resize_panel_aria": "Resize detail panel",
   "guest_send_button": "Send",
   "guest_sources_title": "Sources",
   "guest_new_conversation_button": "New conversation",

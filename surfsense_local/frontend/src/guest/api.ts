@@ -1,3 +1,5 @@
+import type { DocumentByChunk } from "@/features/sources/api"
+
 export type Source = { id: number; title: string; mime_type: string | null }
 export type Citation = {
   source_id: number
@@ -22,11 +24,7 @@ export type Share = {
   unlocked: boolean
   allow_download: boolean
 }
-export type Passage = {
-  id: number
-  title: string
-  chunks: { id: number; content: string }[]
-}
+export type Passage = DocumentByChunk
 
 export class GuestError extends Error {
   code: string

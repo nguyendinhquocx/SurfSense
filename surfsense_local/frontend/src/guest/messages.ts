@@ -49,6 +49,10 @@ const messages = defineMessages({
     defaultMessage: "Could not answer. Try again.",
   },
   close: { id: "guest_close_button", defaultMessage: "Close" },
+  resizePanel: {
+    id: "guest_resize_panel_aria",
+    defaultMessage: "Resize detail panel",
+  },
   citation: { id: "guest_citation_aria", defaultMessage: "Citation" },
   download: { id: "guest_download_button", defaultMessage: "Download" },
   view: { id: "guest_view_button", defaultMessage: "View PDF" },
