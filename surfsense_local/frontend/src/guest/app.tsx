@@ -158,6 +158,8 @@ export function App() {
   const sourceTrigger = useRef<HTMLButtonElement>(null)
   const controller = useRef<AbortController | null>(null)
   const narrow = useNarrow()
+  // Two modes beside the text leave a phone no room to type: stack them under it.
+  const layout = narrow && share?.modes?.length === 2 ? "center" : placement
   const drawer = useRef<HTMLElement>(null)
   const detail = useRef<HTMLDivElement>(null)
   const historyKey = useId()
@@ -668,10 +670,10 @@ export function App() {
                 {error}
               </p>
             )}
-            <ComposerBox placement={placement} render={<form onSubmit={ask} />}>
+            <ComposerBox placement={layout} render={<form onSubmit={ask} />}>
               <ComposerText
                 ref={textarea}
-                placement={placement}
+                placement={layout}
                 aria-label={t(share?.hide_sources ? "askHidden" : "ask")}
                 placeholder={t(share?.hide_sources ? "askHidden" : "ask")}
                 maxLength={4000}
@@ -690,7 +692,7 @@ export function App() {
               />
               <ComposerControls
                 className={cn(
-                  placement === "center" ? "justify-end" : "shrink-0",
+                  layout === "center" ? "justify-end" : "shrink-0",
                   share?.modes?.length === 2 && "justify-between"
                 )}
               >
