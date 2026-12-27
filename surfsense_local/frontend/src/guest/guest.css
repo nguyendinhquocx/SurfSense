@@ -1,0 +1,8 @@
+/* A visitor reads and scrolls; the bars only take room beside the text. */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
