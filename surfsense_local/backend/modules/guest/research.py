@@ -50,31 +50,52 @@ NOTHING = Plan([], [], True)
 
 
 def parse_plan(reply: str) -> Plan:
-    """The plan in a model's reply; anything unreadable means no more looking."""
-    start, end = reply.find("{"), reply.rfind("}")
-    if start < 0 or end <= start:
+    """The plan in a model's reply, or NOTHING when it holds none.
+
+    A model may send several messages in one reply, each with its own object:
+    what any of them asks for counts, and the last one says whether it is done.
+    """
+    found = _plan_objects(reply)
+    if not found:
         return NOTHING
-    try:
-        data = json.loads(reply[start : end + 1])
-    except json.JSONDecodeError:
-        return NOTHING
-    if not isinstance(data, dict):
-        return NOTHING
-    searches = data.get("search")
-    reads = data.get("read")
+    searches = [
+        query.strip()[:QUERY_CHARS]
+        for data in found
+        for query in _listed(data, "search")
+        if isinstance(query, str) and query.strip()
+    ]
+    reads = [
+        number
+        for data in found
+        for number in _listed(data, "read")
+        if type(number) is int
+    ]
     return Plan(
-        searches=[
-            query.strip()[:QUERY_CHARS]
-            for query in (searches if isinstance(searches, list) else [])
-            if isinstance(query, str) and query.strip()
-        ][:MAX_SEARCHES],
-        reads=[
-            number
-            for number in (reads if isinstance(reads, list) else [])
-            if type(number) is int
-        ][:MAX_READS],
-        done=data.get("done") is True,
+        searches=list(dict.fromkeys(searches))[:MAX_SEARCHES],
+        reads=list(dict.fromkeys(reads))[:MAX_READS],
+        done=found[-1].get("done") is True,
     )
+
+
+def _plan_objects(reply: str) -> list[dict]:
+    decoder = json.JSONDecoder()
+    found: list[dict] = []
+    start = reply.find("{")
+    while start >= 0:
+        try:
+            data, end = decoder.raw_decode(reply, start)
+        except (json.JSONDecodeError, RecursionError):
+            end = start + 1
+        else:
+            if isinstance(data, dict) and data.keys() & {"search", "read", "done"}:
+                found.append(data)
+        start = reply.find("{", end)
+    return found
+
+
+def _listed(data: dict, key: str) -> list:
+    value = data.get(key)
+    return value if isinstance(value, list) else []
 
 
 def planner_messages(

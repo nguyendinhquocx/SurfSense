@@ -598,7 +598,7 @@ class Reply:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + research.RESEARCH_SECONDS
         try:
-            for _ in range(research.MAX_ROUNDS):
+            for number in range(research.MAX_ROUNDS):
                 if self.run.stopped.is_set() or loop.time() >= deadline:
                     break
                 messages = research.planner_messages(
@@ -610,12 +610,19 @@ class Reply:
                 async with aclosing(
                     self._texts(messages, deadline - loop.time())
                 ) as texts:
-                    plan = research.parse_plan("".join([t async for t in texts]))
+                    reply = "".join([t async for t in texts])
+                plan = research.parse_plan(reply)
                 if plan is research.NOTHING:
-                    # Agentic has quietly become a plain answer: worth knowing.
+                    # The length only: a reply can quote the documents.
                     logger.warning(
-                        "share %s research: no readable plan", prepared.share_id
+                        "share %s research: no readable plan (%d chars)",
+                        prepared.share_id,
+                        len(reply),
                     )
+                    # Some models now and then send an empty reply: ask once
+                    # more before a deeper answer becomes a plain one.
+                    if number == 0:
+                        continue
                 if not plan.searches and not plan.reads:
                     break
                 spec = await transact_fresh(self.sessions, _search_spec)

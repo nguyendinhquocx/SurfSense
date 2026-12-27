@@ -87,16 +87,26 @@ async def test_looking_further_never_leaves_the_link(world: World) -> None:
 
 
 @pytest.mark.parametrize(
-    "nonsense", ["I cannot do that.", "{not json", '{"search": "x", "read": "1"}']
+    ("nonsense", "calls"),
+    [
+        # No plan in it: asked once more, then answered.
+        ("", 3),
+        ("I cannot do that.", 3),
+        ("{not json", 3),
+        # A plan that asks for nothing usable ends the looking at once.
+        ('{"search": "x", "read": "1"}', 2),
+    ],
 )
-async def test_an_unreadable_plan_still_answers(world: World, nonsense: str) -> None:
+async def test_an_unreadable_plan_still_answers(
+    world: World, nonsense: str, calls: int
+) -> None:
     share = await world.share(answer_mode="agentic")
-    world.model.queued = [[nonsense]]
+    world.model.queued = [[nonsense], [nonsense]][: calls - 1]
 
     events = await ask(world.visitor(), share)
 
     assert events[-1]["type"] == "completed"
-    assert len(world.model.asked) == 2
+    assert len(world.model.asked) == calls
 
 
 async def test_the_planner_does_not_learn_hidden_file_names(world: World) -> None:
@@ -115,6 +125,17 @@ def test_a_plan_is_bounded() -> None:
     )
 
     assert wanted == research.Plan(["a", "b", "c"], [3, 5], False)
+
+
+def test_every_message_of_a_reply_is_heard() -> None:
+    """As a model that sends commentary and then a final answer: run together."""
+    wanted = research.parse_plan(
+        '{"search": ["a"], "read": [1], "done": false}}'
+        '{"search": ["a", "b"], "read": [2], "done": false}'
+        '{"search": [], "read": [], "done": true}'
+    )
+
+    assert wanted == research.Plan(["a", "b"], [1, 2], True)
 
 
 def test_what_one_answer_carries_is_bounded() -> None:
