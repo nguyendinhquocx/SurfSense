@@ -611,6 +611,11 @@ class Reply:
                     self._texts(messages, deadline - loop.time())
                 ) as texts:
                     plan = research.parse_plan("".join([t async for t in texts]))
+                if plan is research.NOTHING:
+                    # Agentic has quietly become a plain answer: worth knowing.
+                    logger.warning(
+                        "share %s research: no readable plan", prepared.share_id
+                    )
                 if not plan.searches and not plan.reads:
                     break
                 spec = await transact_fresh(self.sessions, _search_spec)
