@@ -145,6 +145,7 @@ def prepare(
         visitor_hash=visitor,
         conversation=conversation,
         visitor_number=_guest_number(session, share, visitor),
+        named_sources=not share.hide_sources,
         question=question,
         citations=_snapshots(session, share, grounding.citations, hits),
         source_count=0,
@@ -194,6 +195,11 @@ def _search_spec(session: Session) -> object:
     return spec
 
 
+def withheld(share: ShareLink, turn: ShareTurn) -> bool:
+    """A reply written with file names in view, on a link that now hides them."""
+    return share.hide_sources and turn.named_sources
+
+
 def _history(
     session: Session,
     share: ShareLink,
@@ -208,7 +214,10 @@ def _history(
     usable = [
         turn
         for turn in kept
-        if turn.id in visible and turn.ending is None and turn.answer
+        if turn.id in visible
+        and turn.ending is None
+        and turn.answer
+        and not withheld(share, turn)
     ][-HISTORY_TURNS:]
     documents = set(
         session.scalars(

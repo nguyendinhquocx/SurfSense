@@ -103,6 +103,8 @@ class ShareTurn(Base):
     conversation: Mapped[str] = mapped_column(server_default="")
     # "Guest N" for the owner: kept, so erasing another guest renames nobody.
     visitor_number: Mapped[int] = mapped_column(server_default="0")
+    # The model saw file names, so the reply may repeat them.
+    named_sources: Mapped[bool] = mapped_column(server_default="1")
     question: Mapped[str]
     answer: Mapped[str] = mapped_column(server_default="")
     # What the reply could cite, each with the passage as it read at the time.

@@ -19,8 +19,15 @@ def upgrade() -> None:
         "share_links",
         sa.Column("hide_sources", sa.Boolean, nullable=False, server_default="0"),
     )
+    # Every reply so far was written with the file names in front of the model.
+    op.add_column(
+        "share_turns",
+        sa.Column("named_sources", sa.Boolean, nullable=False, server_default="1"),
+    )
 
 
 def downgrade() -> None:
     with op.batch_alter_table("share_links") as batch:
         batch.drop_column("hide_sources")
+    with op.batch_alter_table("share_turns") as batch:
+        batch.drop_column("named_sources")

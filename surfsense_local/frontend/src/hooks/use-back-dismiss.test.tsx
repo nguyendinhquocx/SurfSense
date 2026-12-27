@@ -61,6 +61,21 @@ describe("useBackDismiss", () => {
     await waitFor(() => expect(shown()).toBe("- -"))
   })
 
+  it("does not take Forward for another Back", async () => {
+    render(<Layers />)
+    click("drawer")
+    click("page")
+    await back()
+
+    act(() => history.forward())
+    await settle()
+    await settle()
+
+    expect(shown()).toBe("drawer -")
+    await back()
+    await waitFor(() => expect(shown()).toBe("- -"))
+  })
+
   it("closes on Escape and gives its history entry back", async () => {
     render(<Layers />)
     history.replaceState({ here: true }, "")

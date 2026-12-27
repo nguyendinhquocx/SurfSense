@@ -140,19 +140,33 @@ async def test_a_hidden_source_link_answers_without_naming_anything(
     await _reads_no_name(visitor, share)
 
 
-async def test_hiding_sources_later_covers_the_replies_already_given(
+async def test_hiding_sources_later_withholds_the_replies_that_saw_the_names(
     world: World,
 ) -> None:
     share = await world.share()
     visitor = world.visitor()
-    await ask(visitor, share)
+    events = await ask(visitor, share, "first question")
+    chunk_id = events[-2]["items"][0]["chunk_id"]
 
     changed = await world.owner.patch(
         f"/shares/{share['id']}", json={"hide_sources": True}
     )
+    headers = token_of(share)
+    history = await visitor.get("/api/guest/turns", headers=headers)
+    passage = await visitor.get(
+        f"/api/guest/turns/{events[0]['turn_id']}/citations/{chunk_id}",
+        headers=headers,
+    )
+    world.model.asked.clear()
+    await ask(visitor, share, "second question")
 
     assert changed.json()["hide_sources"] is True
-    await _reads_no_name(visitor, share)
+    assert history.json() == []
+    assert passage.status_code == 404
+    assert "first question" not in world.model.prompts()
+    # The owner keeps every conversation.
+    owned = (await world.owner.get(f"/shares/{share['id']}/turns")).json()["turns"]
+    assert len(owned) == 2
 
 
 async def _reads_no_name(visitor: AsyncClient, share: dict) -> None:

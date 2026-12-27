@@ -12,20 +12,30 @@ let travelling = false
 const waiting: Layer[] = []
 let listening = false
 
-function push() {
-  history.pushState({ overlay: true }, "")
+// Each entry says how deep it is, so Back, Forward and entries left over
+// from before a reload can be told apart.
+function push(layer: Layer) {
+  history.pushState({ overlay: layers.indexOf(layer) + 1 }, "")
 }
 
-function onPop() {
+function onPop(event: PopStateEvent) {
   if (travelling) {
     travelling = false
     waiting.splice(0).forEach(push)
     return
   }
-  const top = layers.pop()
-  if (!top) return
-  top.popped = true
-  top.dismiss()
+  const depth: number = event.state?.overlay ?? 0
+  if (depth > layers.length) {
+    // Forward, onto an entry whose layer is gone: step back off it.
+    travelling = true
+    history.go(layers.length - depth)
+    return
+  }
+  while (layers.length > depth) {
+    const top = layers.pop()!
+    top.popped = true
+    top.dismiss()
+  }
 }
 
 function onKey(event: KeyboardEvent) {
@@ -59,7 +69,7 @@ export function useBackDismiss(active: boolean, dismiss: () => void) {
     const layer: Layer = { dismiss: () => latest.current(), popped: false }
     layers.push(layer)
     if (owed || travelling) waiting.push(layer)
-    else push()
+    else push(layer)
     return () => {
       const at = layers.indexOf(layer)
       if (at >= 0) layers.splice(at, 1)

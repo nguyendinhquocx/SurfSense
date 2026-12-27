@@ -26,6 +26,7 @@ from modules.guest.turns import (
     latest_turns,
     prepare,
     public_citation,
+    withheld,
 )
 from modules.shares.clock import iso
 from modules.shares.models import ShareLink, ShareTurn
@@ -191,7 +192,7 @@ def _visible_turns(
     session: Session, share: ShareLink, turns: list[ShareTurn]
 ) -> list[ShareTurn]:
     kept, visible = sort_turns(session, turns, set(resolved_scope(session, share).ids))
-    return [turn for turn in kept if turn.id in visible]
+    return [turn for turn in kept if turn.id in visible and not withheld(share, turn)]
 
 
 @router.get("/turns", response_model=list[GuestTurn])
