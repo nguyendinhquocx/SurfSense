@@ -62,6 +62,7 @@ KEYWORD_CHARS = 1_500
 @dataclass(frozen=True)
 class Prepared:
     turn_id: int
+    conversation: str
     created_at: object
     share_id: int
     quota_day: str
@@ -103,6 +104,7 @@ def prepare(
     share_id: int,
     visitor: str,
     question: str,
+    conversation: str,
     embedded: tuple[object, list[float]],
     share_of,
 ) -> Prepared:
@@ -121,7 +123,7 @@ def prepare(
         raise model_unavailable() from error
 
     scope = resolved_scope(session, share)
-    history, sources = _history(session, share, visitor, set(scope.ids))
+    history, sources = _history(session, share, visitor, conversation, set(scope.ids))
     # Counted before the search; any later failure rolls the count back.
     day = _take_question(session, share)
     hits = retrieve(
@@ -136,6 +138,7 @@ def prepare(
     turn = ShareTurn(
         share_id=share.id,
         visitor_hash=visitor,
+        conversation=conversation,
         question=question,
         citations=_snapshots(session, share, grounding.citations, hits),
         source_count=0,
@@ -155,6 +158,7 @@ def prepare(
     session.refresh(turn)
     return Prepared(
         turn_id=turn.id,
+        conversation=conversation,
         created_at=turn.created_at,
         share_id=share.id,
         quota_day=day,
@@ -184,11 +188,15 @@ def _search_spec(session: Session) -> object:
 
 
 def _history(
-    session: Session, share: ShareLink, visitor: str, allowed: set[int]
+    session: Session,
+    share: ShareLink,
+    visitor: str,
+    conversation: str,
+    allowed: set[int],
 ) -> tuple[list[tuple[str, str]], set[int]]:
-    """The visitor's latest answered turns that may still be shown, and the
-    documents they came from, which this turn then depends on too."""
-    turns = latest_turns(session, share.id, visitor, HISTORY_LOOKBACK)
+    """This conversation's latest answered turns that may still be shown, and
+    the documents they came from, which this turn then depends on too."""
+    turns = latest_turns(session, share.id, visitor, HISTORY_LOOKBACK, conversation)
     kept, visible = sort_turns(session, turns, allowed)
     usable = [
         turn
@@ -206,15 +214,19 @@ def _history(
 
 
 def latest_turns(
-    session: Session, share_id: int, visitor: str, limit: int
+    session: Session,
+    share_id: int,
+    visitor: str,
+    limit: int,
+    conversation: str | None = None,
 ) -> list[ShareTurn]:
-    """This visitor's newest turns, oldest first."""
-    newest = session.scalars(
-        select(ShareTurn)
-        .where(ShareTurn.share_id == share_id, ShareTurn.visitor_hash == visitor)
-        .order_by(ShareTurn.id.desc())
-        .limit(limit)
+    """This visitor's newest turns, oldest first; of one conversation if named."""
+    query = select(ShareTurn).where(
+        ShareTurn.share_id == share_id, ShareTurn.visitor_hash == visitor
     )
+    if conversation is not None:
+        query = query.where(ShareTurn.conversation == conversation)
+    newest = session.scalars(query.order_by(ShareTurn.id.desc()).limit(limit))
     return list(newest)[::-1]
 
 
@@ -362,6 +374,7 @@ class Reply:
             {
                 "type": "accepted",
                 "turn_id": prepared.turn_id,
+                "conversation": prepared.conversation,
                 "created_at": iso(prepared.created_at),
             }
         )

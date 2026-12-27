@@ -2,6 +2,7 @@
 
 import json
 import mimetypes
+import secrets
 from typing import Annotated
 
 import anyio
@@ -48,6 +49,10 @@ class Unlock(_Body):
 
 
 class Question(_Body):
+    # Left out for a new conversation; the server then names it.
+    conversation: (
+        Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{8,32}$")] | None
+    ) = None
     text: Annotated[
         str,
         StringConstraints(
@@ -164,6 +169,7 @@ def list_sources(share: OpenLinkDep, session: SessionDep) -> list[GuestSource]:
 
 class GuestTurn(BaseModel):
     id: int
+    conversation: str
     question: str
     answer: str
     citations: list[dict]
@@ -186,6 +192,7 @@ def list_turns(
     return [
         GuestTurn(
             id=turn.id,
+            conversation=turn.conversation,
             question=turn.question,
             answer=turn.answer,
             citations=[
@@ -269,7 +276,9 @@ class _Stream(StreamingResponse):
 @router.post("/turns")
 async def ask(request: Request) -> StreamingResponse:
     token = auth.presented_token(request)
-    question = (await _read(request, Question)).text
+    asked = await _read(request, Question)
+    question = asked.text
+    conversation = asked.conversation or secrets.token_urlsafe(12)
     sessions = request.app.state.session_factory
     share = await transact_fresh(sessions, _locked_link, token)
     auth.require_unlocked(request, share)
@@ -293,7 +302,14 @@ async def ask(request: Request) -> StreamingResponse:
     try:
         embedded = await embed_question(sessions, share.id, question)
         prepared = await transact_fresh(
-            sessions, prepare, share.id, visitor, question, embedded, authorised
+            sessions,
+            prepare,
+            share.id,
+            visitor,
+            question,
+            conversation,
+            embedded,
+            authorised,
         )
     except BaseException:
         runs.finish(run)

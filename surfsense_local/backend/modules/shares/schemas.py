@@ -93,6 +93,8 @@ class ShareModels(BaseModel):
 class OwnerTurn(BaseModel):
     id: int
     visitor: str
+    visitor_number: int
+    conversation: str
     question: str
     answer: str
     created_at: str

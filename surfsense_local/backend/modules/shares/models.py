@@ -96,6 +96,8 @@ class ShareTurn(Base):
         ForeignKey("share_links.id", ondelete="CASCADE")
     )
     visitor_hash: Mapped[str]
+    # The visitor's own split of their questions; the model sees one at a time.
+    conversation: Mapped[str] = mapped_column(server_default="")
     question: Mapped[str]
     answer: Mapped[str] = mapped_column(server_default="")
     # What the reply could cite, each with the passage as it read at the time.

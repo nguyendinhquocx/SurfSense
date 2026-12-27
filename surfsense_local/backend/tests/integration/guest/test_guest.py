@@ -726,3 +726,65 @@ async def test_a_visitor_gone_mid_reply_closes_the_model_stream(
 
     assert closed == [True]
     assert not world.app.state.guest_runs._runs
+
+
+async def test_each_conversation_remembers_only_itself(world: World) -> None:
+    share = await world.share()
+    visitor = world.visitor()
+    first = await ask(visitor, share, "APPLE question")
+    conversation = first[0]["conversation"]
+
+    await ask(visitor, share, "BANANA question")
+    fresh = world.model.prompts()
+    world.model.asked.clear()
+    reply = await visitor.post(
+        "/api/guest/turns",
+        json={"text": "CHERRY question", "conversation": conversation},
+        headers=token_of(share),
+    )
+
+    assert reply.status_code == 200
+    # A new conversation starts clean; an old one carries on with its own.
+    assert "APPLE" not in fresh.split("BANANA")[-1]
+    assert "APPLE" in world.model.prompts()
+    assert "BANANA" not in world.model.prompts()
+    history = (await visitor.get("/api/guest/turns", headers=token_of(share))).json()
+    assert [turn["conversation"] == conversation for turn in history] == [
+        True,
+        False,
+        True,
+    ]
+
+
+async def test_the_owner_tells_guests_and_conversations_apart(world: World) -> None:
+    share = await world.share()
+    first, second = world.visitor(), world.visitor()
+    one = (await ask(first, share, "one"))[0]["conversation"]
+    two = (await ask(second, share, "two"))[0]["conversation"]
+    await first.post(
+        "/api/guest/turns",
+        json={"text": "three", "conversation": one},
+        headers=token_of(share),
+    )
+
+    turns = (await world.owner.get(f"/shares/{share['id']}/turns")).json()["turns"]
+
+    assert [
+        (turn["question"], turn["visitor_number"], turn["conversation"])
+        for turn in turns
+    ] == [("three", 1, one), ("two", 2, two), ("one", 1, one)]
+
+
+@pytest.mark.parametrize("conversation", ["short", "a" * 33, "with space here"])
+async def test_a_malformed_conversation_is_refused(
+    world: World, conversation: str
+) -> None:
+    share = await world.share()
+
+    reply = await world.visitor().post(
+        "/api/guest/turns",
+        json={"text": "hi", "conversation": conversation},
+        headers=token_of(share),
+    )
+
+    assert (reply.status_code, reply.json()) == (422, {"code": "invalid"})
