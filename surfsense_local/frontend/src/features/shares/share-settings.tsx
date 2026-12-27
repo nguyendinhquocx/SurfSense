@@ -188,6 +188,16 @@ export function ShareSettings({
                     limit: link.daily_limit,
                   }
                 )}
+                {link.answer_mode === "agentic" &&
+                  ` · ${intl.formatMessage({
+                    id: "share_mode_agentic_status",
+                    defaultMessage: "Agentic",
+                  })}`}
+                {link.answer_mode === "both" &&
+                  ` · ${intl.formatMessage({
+                    id: "share_mode_both_status",
+                    defaultMessage: "Q&A and Agentic",
+                  })}`}
                 {link.hide_sources &&
                   ` · ${intl.formatMessage({
                     id: "share_sources_hidden_status",

@@ -30,7 +30,9 @@ import {
   type Share,
   type Source,
   type Turn,
+  type AnswerMode,
 } from "./api"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { DetailPanel } from "@/components/ui/detail-panel"
 import { ResizeHandle } from "@/components/ui/resize-handle"
@@ -112,6 +114,9 @@ export function App() {
   useTypeAnywhere(() => textarea.current)
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
+  const [researching, setResearching] = useState(false)
+  // Only a link offering both asks; otherwise the server takes its one.
+  const [picked, setPicked] = useState<AnswerMode>("basic")
   const [sources, setSources] = useState<Source[]>([])
   const [turns, setTurns] = useState<Turn[]>([])
   const [currentConversation, setCurrentConversation] = useState<string | null>(
@@ -302,7 +307,8 @@ export function App() {
       const response = await api.ask(
         question,
         abort.signal,
-        currentConversation || undefined
+        currentConversation || undefined,
+        share && share.modes?.length > 1 ? picked : undefined
       )
       await readStream(response, (frame) => {
         if (frame.type === "accepted") {
@@ -327,6 +333,9 @@ export function App() {
           failed = true
           throw new GuestError(String(frame.code))
         }
+        if (frame.type === "progress") setResearching(true)
+        if (frame.type === "delta" || frame.type === "completed")
+          setResearching(false)
         if (frame.type === "completed") completed = true
         if (turnId !== null)
           setTurns((prev) =>
@@ -359,6 +368,7 @@ export function App() {
       }
     } finally {
       setPending(false)
+      setResearching(false)
       controller.current = null
     }
   }
@@ -648,7 +658,7 @@ export function App() {
                 role="status"
                 className="mx-auto max-w-2xl px-6 text-sm text-muted-foreground"
               >
-                {t("answering")}
+                {t(researching ? "researching" : "answering")}
               </p>
             )}
           </div>
@@ -679,8 +689,36 @@ export function App() {
                 }}
               />
               <ComposerControls
-                className={placement === "center" ? "justify-end" : "shrink-0"}
+                className={cn(
+                  placement === "center" ? "justify-end" : "shrink-0",
+                  share?.modes?.length === 2 && "justify-between"
+                )}
               >
+                {share?.modes?.length === 2 && (
+                  <div
+                    role="group"
+                    aria-label={t("modeLabel")}
+                    className="flex gap-1"
+                  >
+                    {share.modes.map((mode) => (
+                      <Button
+                        key={mode}
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className={cn(
+                          "rounded-lg",
+                          picked === mode && "bg-muted"
+                        )}
+                        aria-pressed={picked === mode}
+                        disabled={pending}
+                        onClick={() => setPicked(mode)}
+                      >
+                        {t(mode)}
+                      </Button>
+                    ))}
+                  </div>
+                )}
                 <Button
                   size="icon-lg"
                   className="rounded-xl"

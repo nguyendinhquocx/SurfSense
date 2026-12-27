@@ -24,7 +24,9 @@ export type Share = {
   unlocked: boolean
   allow_download: boolean
   hide_sources: boolean
+  modes: AnswerMode[]
 }
+export type AnswerMode = "basic" | "agentic"
 export type Passage = DocumentByChunk
 
 export class GuestError extends Error {
@@ -83,12 +85,18 @@ export function guestApi(token: string) {
       ).json() as Promise<Passage>,
     file: (id: number, signal: AbortSignal) =>
       request(`/documents/${id}/original`, { signal }),
-    ask: (text: string, signal: AbortSignal, conversation?: string) =>
+    ask: (
+      text: string,
+      signal: AbortSignal,
+      conversation?: string,
+      mode?: AnswerMode
+    ) =>
       request("/turns", {
         method: "POST",
         signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(conversation ? { text, conversation } : { text }),
+        // Left out, each takes the server's own default.
+        body: JSON.stringify({ text, conversation, mode }),
       }),
   }
 }

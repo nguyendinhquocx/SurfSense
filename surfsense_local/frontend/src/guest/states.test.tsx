@@ -270,3 +270,47 @@ describe("a link that hides its sources", () => {
     expect(screen.queryByText("Guide.pdf")).toBeNull()
   })
 })
+
+describe("a link offering both ways of answering", () => {
+  it("sends the one picked and says when it is looking further", async () => {
+    const stream = new ReadableStream({
+      start(c) {
+        c.enqueue(
+          new TextEncoder().encode(
+            'data: {"type":"accepted","turn_id":2,"created_at":"now"}
+
+data: {"type":"progress","stage":"research"}
+
+'
+          )
+        )
+      },
+    })
+    const base = mockApi(false, () => new Response(stream))
+    const fetcher = vi.fn((path: string, init?: RequestInit) =>
+      path.endsWith("/share")
+        ? Promise.resolve(
+            json({
+              name: "Shared",
+              password_required: false,
+              unlocked: true,
+              allow_download: false,
+              hide_sources: false,
+              modes: ["basic", "agentic"],
+            })
+          )
+        : base(path, init)
+    )
+    vi.stubGlobal("fetch", fetcher)
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole("button", { name: "Agentic" }))
+    const input = screen.getByRole("textbox")
+    fireEvent.change(input, { target: { value: "Hello" } })
+    fireEvent.submit(input.closest("form")!)
+
+    expect(await screen.findByText(/looking into|đang tra cứu/i)).toBeTruthy()
+    const sent = fetcher.mock.calls.find(([, init]) => init?.method === "POST")
+    expect(JSON.parse(String(sent?.[1]?.body)).mode).toBe("agentic")
+  })
+})

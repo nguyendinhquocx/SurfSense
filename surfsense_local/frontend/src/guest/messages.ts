@@ -45,6 +45,13 @@ const messages = defineMessages({
   },
   send: { id: "guest_send_button", defaultMessage: "Send" },
   answering: { id: "guest_answering_status", defaultMessage: "Answering…" },
+  researching: {
+    id: "guest_researching_status",
+    defaultMessage: "Looking into the sources…",
+  },
+  modeLabel: { id: "guest_mode_label", defaultMessage: "Answer mode" },
+  basic: { id: "guest_mode_basic_label", defaultMessage: "Q&A" },
+  agentic: { id: "guest_mode_agentic_label", defaultMessage: "Agentic" },
   busy: {
     id: "guest_busy_error",
     defaultMessage: "Busy right now. Try again.",

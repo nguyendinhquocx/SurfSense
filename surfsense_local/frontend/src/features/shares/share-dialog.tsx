@@ -23,6 +23,7 @@ import {
   getShare,
   listModels,
   updateShare,
+  type ShareAnswerMode,
   type ShareDetail,
   type ShareModel,
   type ShareScope,
@@ -41,6 +42,7 @@ type Draft = {
   expiry: string
   download: boolean
   hide: boolean
+  answers: ShareAnswerMode
   limit: string
   instructions: string
 }
@@ -92,6 +94,7 @@ function blank(target?: Target, index?: SourceIndex): Draft {
     expiry: "",
     download: false,
     hide: false,
+    answers: "basic",
     limit: "50",
     instructions: "",
   }
@@ -115,6 +118,7 @@ function fromDetail(d: ShareDetail): Draft {
     expiry,
     download: d.allow_download,
     hide: d.hide_sources,
+    answers: d.answer_mode,
     limit: String(d.daily_limit),
     instructions: d.instructions,
   }
@@ -280,6 +284,7 @@ export function ShareDialog({
         // A file carries its own name, so hidden sources are not handed out.
         allow_download: draft.download && !draft.hide,
         hide_sources: draft.hide,
+        answer_mode: draft.answers,
         daily_limit: Number(draft.limit),
         instructions: draft.instructions,
       }
@@ -336,6 +341,10 @@ export function ShareDialog({
   const hideLabel = intl.formatMessage({
     id: "share_hide_sources_label",
     defaultMessage: "Hide sources",
+  })
+  const answersLabel = intl.formatMessage({
+    id: "share_answer_mode_label",
+    defaultMessage: "Answer mode",
   })
   const nameLabel = intl.formatMessage({
     id: "share_name_label",
@@ -564,6 +573,49 @@ export function ShareDialog({
                           onCheckedChange={(checked) => set("hide", checked)}
                         />
                       </label>
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-3">
+                          <span>{answersLabel}</span>
+                          <div className="w-44">
+                            <Select
+                              aria-label={answersLabel}
+                              value={draft.answers}
+                              onChange={(e) =>
+                                set(
+                                  "answers",
+                                  e.target.value as ShareAnswerMode
+                                )
+                              }
+                            >
+                              <option value="basic">
+                                {intl.formatMessage({
+                                  id: "share_answer_mode_basic_label",
+                                  defaultMessage: "Q&A",
+                                })}
+                              </option>
+                              <option value="agentic">
+                                {intl.formatMessage({
+                                  id: "share_answer_mode_agentic_label",
+                                  defaultMessage: "Agentic",
+                                })}
+                              </option>
+                              <option value="both">
+                                {intl.formatMessage({
+                                  id: "share_answer_mode_both_label",
+                                  defaultMessage: "Both",
+                                })}
+                              </option>
+                            </Select>
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {intl.formatMessage({
+                            id: "share_answer_mode_body",
+                            defaultMessage:
+                              "Agentic searches several times within these sources. It runs no code and creates no files.",
+                          })}
+                        </p>
+                      </div>
                       <label className="flex items-center justify-between gap-3">
                         <span>{passwordLabel}</span>
                         <Switch

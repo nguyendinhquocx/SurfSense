@@ -15,6 +15,7 @@ export type ShareRead = {
   expires_at: string | null
   allow_download: boolean
   hide_sources: boolean
+  answer_mode: ShareAnswerMode
   has_password: boolean
   daily_limit: number
   used_today: number
@@ -37,9 +38,11 @@ export type ShareInput = {
   expires_at: string | null
   allow_download: boolean
   hide_sources: boolean
+  answer_mode: ShareAnswerMode
   daily_limit: number
   instructions: string
 }
+export type ShareAnswerMode = "basic" | "agentic" | "both"
 export type ShareModel = {
   connection_id: number
   connection_label: string

@@ -2324,5 +2324,16 @@
   "dashboard_close_panel_aria": "Đóng",
   "dashboard_open_menu_aria": "Mở thanh bên",
   "dashboard_open_studio_aria": "Mở Studio",
-  "settings_back_button": "Cài đặt"
+  "settings_back_button": "Cài đặt",
+  "guest_mode_agentic_label": "Agentic",
+  "guest_mode_basic_label": "Hỏi đáp",
+  "guest_mode_label": "Chế độ trả lời",
+  "guest_researching_status": "Đang tra cứu nguồn…",
+  "share_answer_mode_agentic_label": "Agentic",
+  "share_answer_mode_basic_label": "Hỏi đáp",
+  "share_answer_mode_body": "Agentic tìm nhiều vòng trong đúng các nguồn này. Không chạy code, không tạo file.",
+  "share_answer_mode_both_label": "Cả hai",
+  "share_answer_mode_label": "Chế độ trả lời",
+  "share_mode_agentic_status": "Agentic",
+  "share_mode_both_status": "Hỏi đáp và Agentic"
 }

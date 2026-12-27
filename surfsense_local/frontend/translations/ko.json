@@ -2324,5 +2324,16 @@
   "dashboard_close_panel_aria": "Close",
   "dashboard_open_menu_aria": "Open sidebar",
   "dashboard_open_studio_aria": "Open Studio",
-  "settings_back_button": "Settings"
+  "settings_back_button": "Settings",
+  "guest_mode_agentic_label": "Agentic",
+  "guest_mode_basic_label": "Q&A",
+  "guest_mode_label": "Answer mode",
+  "guest_researching_status": "Looking into the sources…",
+  "share_answer_mode_agentic_label": "Agentic",
+  "share_answer_mode_basic_label": "Q&A",
+  "share_answer_mode_body": "Agentic searches several times within these sources. It runs no code and creates no files.",
+  "share_answer_mode_both_label": "Both",
+  "share_answer_mode_label": "Answer mode",
+  "share_mode_agentic_status": "Agentic",
+  "share_mode_both_status": "Q&A and Agentic"
 }
