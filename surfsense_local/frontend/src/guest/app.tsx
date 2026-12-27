@@ -25,6 +25,7 @@ import {
   type Turn,
 } from "./api"
 import { Button } from "@/components/ui/button"
+import { DownloadIcon, File02Icon, Pdf01Icon } from "@/components/ui/icons"
 import { t } from "./messages"
 
 type Api = ReturnType<typeof guestApi>
@@ -440,34 +441,55 @@ export function App() {
           {sources.length === 0 ? (
             <p>{t("noSources")}</p>
           ) : (
-            sources.map((s) => (
-              <div className="source" key={s.id}>
-                <span>{s.title}</span>
-                {share?.allow_download && (
-                  <div>
-                    {s.mime_type === "application/pdf" && (
-                      <Button
-                        variant="bare"
-                        static
-                        onClick={(e) => {
-                          trigger.current = e.currentTarget
-                          setFile(s)
-                        }}
-                      >
-                        {t("view")}
-                      </Button>
-                    )}
+            sources.map((s) => {
+              const previewable =
+                share?.allow_download && s.mime_type === "application/pdf"
+              const Icon =
+                s.mime_type === "application/pdf" ? Pdf01Icon : File02Icon
+              return (
+                <div
+                  key={s.id}
+                  className="group/source flex h-9 min-w-0 items-center rounded-lg focus-within:bg-muted hover:bg-muted"
+                >
+                  {previewable ? (
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 items-center gap-2 px-2 text-left text-sm"
+                      title={s.title}
+                      aria-label={`${t("view")}: ${s.title}`}
+                      onClick={(e) => {
+                        trigger.current = e.currentTarget
+                        setPanel(null)
+                        setFile(s)
+                      }}
+                    >
+                      <Icon className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 truncate">{s.title}</span>
+                    </button>
+                  ) : (
+                    <div
+                      className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm"
+                      title={s.title}
+                    >
+                      <Icon className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 truncate">{s.title}</span>
+                    </div>
+                  )}
+                  {share?.allow_download && (
                     <Button
-                      variant="bare"
-                      static
+                      variant="ghost"
+                      size="icon-sm"
+                      className="shrink-0 opacity-0 group-hover/source:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                      aria-label={`${t("download")}: ${s.title}`}
+                      title={t("download")}
                       onClick={() => void download(s)}
                     >
-                      {t("download")}
+                      <DownloadIcon />
                     </Button>
-                  </div>
-                )}
-              </div>
-            ))
+                  )}
+                </div>
+              )
+            })
           )}
         </aside>
         <main className="chat">
