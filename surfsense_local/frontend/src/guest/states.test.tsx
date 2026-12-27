@@ -277,11 +277,8 @@ describe("a link offering both ways of answering", () => {
       start(c) {
         c.enqueue(
           new TextEncoder().encode(
-            'data: {"type":"accepted","turn_id":2,"created_at":"now"}
-
-data: {"type":"progress","stage":"research"}
-
-'
+            'data: {"type":"accepted","turn_id":2,"created_at":"now"}\n\n' +
+              'data: {"type":"progress","stage":"research"}\n\n'
           )
         )
       },
