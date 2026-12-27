@@ -341,3 +341,28 @@ it("cannot tick a folder back inside one left out", async () => {
   expect(screen.getByRole("checkbox", { name: "File" })).toBeTruthy()
   expect(screen.getByText("Not ready")).toBeTruthy()
 })
+
+it("keeps an edited link's input while the owner adds a connection", async () => {
+  let connected = false
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url.endsWith("/models")) return Response.json(connected ? model : [])
+      return answer(url, detail)
+    })
+  )
+  const user = userEvent.setup()
+  const props = { open: true, index, shareId: 9, onClose: () => {} }
+  render(<ShareDialog {...props} onOpenModels={() => {}} />)
+  await user.clear(await screen.findByLabelText("Name"))
+  await user.type(screen.getByLabelText("Name"), "Renamed")
+  await user.click(
+    screen.getByRole("button", { name: "Open Text gen settings" })
+  )
+  cleanup()
+  connected = true
+  render(<ShareDialog {...props} onOpenModels={() => {}} />)
+
+  expect(await screen.findByDisplayValue("Renamed")).toBeTruthy()
+  await user.click(screen.getByRole("button", { name: "Cancel" }))
+})

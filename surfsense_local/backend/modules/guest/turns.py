@@ -13,6 +13,7 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
+from contextlib import aclosing
 from dataclasses import asdict, dataclass, field
 
 import anyio
@@ -121,6 +122,8 @@ def prepare(
 
     scope = resolved_scope(session, share)
     history, sources = _history(session, share, visitor, set(scope.ids))
+    # Counted before the search; any later failure rolls the count back.
+    day = _take_question(session, share)
     hits = retrieve(
         session,
         share.workspace_id,
@@ -129,7 +132,6 @@ def prepare(
         query_embedding=query_embedding,
     )
     grounding = build_context(hits, resolved.tier, scope.counts.indexing)
-    day = _take_question(session, share)
 
     turn = ShareTurn(
         share_id=share.id,
@@ -364,11 +366,13 @@ class Reply:
             }
         )
         try:
-            async for text in self._deltas():
-                if self.run.stopped.is_set():
-                    break
-                self.parts.append(text)
-                yield _frame({"type": "delta", "text": text})
+            # Closed with this generator, so a visitor who leaves ends the model call.
+            async with aclosing(self._deltas()) as deltas:
+                async for text in deltas:
+                    if self.run.stopped.is_set():
+                        break
+                    self.parts.append(text)
+                    yield _frame({"type": "delta", "text": text})
         except Exception as error:
             # The type only: a provider's message can carry its address or key.
             logger.warning(

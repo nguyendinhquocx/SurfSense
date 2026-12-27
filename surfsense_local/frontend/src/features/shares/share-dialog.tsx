@@ -44,8 +44,8 @@ type Draft = {
   limit: string
   instructions: string
 }
-// A new link's input, kept while the owner goes to add a model connection.
-let stashed: Draft | undefined
+// A link's input, kept while the owner goes to add a model connection.
+let stashed: { shareId: number | undefined; draft: Draft } | undefined
 
 function marksFrom(scope: ShareScope): ScopeMarks {
   return {
@@ -129,7 +129,10 @@ export function ShareDialog({
   onSaved?: () => void
 }) {
   const [draft, setDraft] = useState<Draft>(
-    () => (shareId === undefined && stashed) || blank(target, current)
+    () =>
+      (shareId === undefined && stashed && stashed.shareId === undefined
+        ? stashed.draft
+        : undefined) ?? blank(target, current)
   )
   const [baseline, setBaseline] = useState(() =>
     snapshot(blank(target, current))
@@ -182,7 +185,7 @@ export function ShareDialog({
           if (!active) return
           setOwn(indexSources(folders, documents))
           const next = fromDetail(detail)
-          setDraft(next)
+          setDraft(stashed?.shareId === shareId ? stashed.draft : next)
           setBaseline(snapshot(next))
         })
         .catch(() => {
@@ -229,7 +232,7 @@ export function ShareDialog({
       (draft.password.length >= 4 && draft.password.length <= 128))
   function close(force = false) {
     if (savingRef.current || (!force && dirty && !created)) return
-    if (shareId === undefined) stashed = undefined
+    if (stashed?.shareId === shareId) stashed = undefined
     onClose()
     window.setTimeout(() => opener.current?.focus(), 0)
   }
@@ -264,10 +267,9 @@ export function ShareDialog({
               draft.passwordMode === "keep" ? payload : { ...payload, password }
             )
       onSaved?.()
-      if (shareId === undefined) {
-        stashed = undefined
-        setCreated(result)
-      } else closeAfterSave()
+      if (stashed?.shareId === shareId) stashed = undefined
+      if (shareId === undefined) setCreated(result)
+      else closeAfterSave()
     } catch {
       setError(true)
     } finally {
@@ -416,7 +418,7 @@ export function ShareDialog({
                       type="button"
                       variant="ghost"
                       onClick={() => {
-                        if (shareId === undefined) stashed = draft
+                        stashed = { shareId, draft }
                         onOpenModels()
                       }}
                     >

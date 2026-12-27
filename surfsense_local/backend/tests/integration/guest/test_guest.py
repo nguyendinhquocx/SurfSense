@@ -2,22 +2,33 @@
 
 import asyncio
 import contextlib
+import dataclasses
 import json
 import logging
 import threading
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 import uvicorn
 from httpx import AsyncClient
 from sqlalchemy import func, select
 
+from modules.guest import router as guest_router
 from modules.guest import turns as guest_turns
 from modules.llm.models import ProviderConnection
 from modules.settings.models import InstructionsSettings
 from modules.shares.models import ShareLink, ShareTurn
 from shared.db import create_session_factory
-from tests.share_world import PUBLIC, SECRET, World, ask, frames, token_of
+from tests.share_world import (
+    PUBLIC,
+    SECRET,
+    GuestListener,
+    World,
+    ask,
+    frames,
+    token_of,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -641,3 +652,77 @@ async def test_a_visitor_reads_back_only_the_newest_turns(
     history = (await visitor.get("/api/guest/turns", headers=token_of(share))).json()
 
     assert [turn["question"] for turn in history] == ["second", "third"]
+
+
+async def test_a_question_past_the_limit_is_refused_before_the_search(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    share = await world.share(daily_limit=1)
+    visitor = world.visitor()
+    await ask(visitor, share)
+    searched: list[str] = []
+    # As two questions racing for the last one both see it.
+    monkeypatch.setattr(guest_router, "has_questions_left", lambda _share: True)
+    monkeypatch.setattr(
+        guest_turns, "retrieve", lambda *args, **_: searched.append(args[2]) or []
+    )
+
+    reply = await visitor.post(
+        "/api/guest/turns", json={"text": "again"}, headers=token_of(share)
+    )
+
+    assert (reply.status_code, reply.json()) == (429, {"code": "quota_exhausted"})
+    assert searched == []
+
+
+async def test_a_visitor_gone_mid_reply_closes_the_model_stream(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    share = await world.share()
+    closed: list[bool] = []
+
+    class Talkative:
+        async def chat_deltas(self, *args: object, **kwargs: object):
+            try:
+                while True:
+                    yield SimpleNamespace(
+                        text="word ", reasoning=None, progress=None, plan_usage=None
+                    )
+            finally:
+                closed.append(True)
+
+    prepare = guest_router.prepare
+    monkeypatch.setattr(
+        guest_router,
+        "prepare",
+        lambda *args: dataclasses.replace(prepare(*args), generator=Talkative()),
+    )
+    body = json.dumps({"text": "hi"}).encode()
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.4"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "https",
+        "path": "/api/guest/turns",
+        "raw_path": b"/api/guest/turns",
+        "query_string": b"",
+        "root_path": "",
+        "headers": [(b"x-share-token", token_of(share)["X-Share-Token"].encode())],
+        "client": ("127.0.0.1", 1),
+        "server": ("guest", 443),
+    }
+
+    async def receive() -> dict:
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    async def send(message: dict) -> None:
+        # The connection drops while the first words are being written.
+        if b'"delta"' in message.get("body", b""):
+            raise OSError
+
+    with contextlib.suppress(Exception):
+        await GuestListener(world.app)(scope, receive, send)
+
+    assert closed == [True]
+    assert not world.app.state.guest_runs._runs

@@ -4,6 +4,7 @@ import json
 import mimetypes
 from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
@@ -257,7 +258,12 @@ class _Stream(StreamingResponse):
         try:
             await super().__call__(scope, receive, send)
         finally:
-            await self._reply.close()
+            try:
+                # Before the places are given back: the model call ends with it.
+                with anyio.CancelScope(shield=True):
+                    await self.body_iterator.aclose()
+            finally:
+                await self._reply.close()
 
 
 @router.post("/turns")
