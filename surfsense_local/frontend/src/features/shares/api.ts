@@ -46,6 +46,8 @@ export type ShareModel = {
 export type ShareTurn = {
   id: number
   visitor: string
+  visitor_number: number
+  conversation: string
   question: string
   answer: string
   created_at: string
@@ -76,5 +78,5 @@ export const deleteShare = (id: number) =>
   requestVoid(`/shares/${id}`, { method: "DELETE" })
 export const getShareTurns = (id: number, before?: number) =>
   requestJson<ShareTurnsPage>(
-    `/shares/${id}/turns?${new URLSearchParams({ limit: "50", ...(before === undefined ? {} : { before: String(before) }) })}`
+    `/shares/${id}/turns?${new URLSearchParams({ limit: "200", ...(before === undefined ? {} : { before: String(before) }) })}`
   )

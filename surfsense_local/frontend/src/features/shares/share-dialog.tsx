@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { ChevronDownIcon } from "@/components/ui/icons"
+import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 import {
   everySource,
   scopeOf,
@@ -30,6 +28,7 @@ import {
   type ShareScope,
 } from "./api"
 import { ShareScopePicker } from "./share-scope"
+import { suggestedName } from "./suggested-name"
 
 type Target = { kind: "folder" | "document"; id: number }
 type Draft = {
@@ -46,6 +45,12 @@ type Draft = {
 }
 // A link's input, kept while the owner goes to add a model connection.
 let stashed: { shareId: number | undefined; draft: Draft } | undefined
+function keepDraft(shareId: number | undefined, draft: Draft) {
+  stashed = { shareId, draft }
+}
+function dropDraft(shareId: number | undefined) {
+  if (stashed?.shareId === shareId) stashed = undefined
+}
 
 function marksFrom(scope: ShareScope): ScopeMarks {
   return {
@@ -144,6 +149,7 @@ export function ShareDialog({
   const [detailLoading, setDetailLoading] = useState(shareId !== undefined)
   const [detailFailed, setDetailFailed] = useState(false)
   const [error, setError] = useState(false)
+  const [more, setMore] = useState(false)
   const [loadingModels, setLoadingModels] = useState(true)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
@@ -186,6 +192,13 @@ export function ShareDialog({
           setOwn(indexSources(folders, documents))
           const next = fromDetail(detail)
           setDraft(stashed?.shareId === shareId ? stashed.draft : next)
+          setMore(
+            next.passwordMode !== "none" ||
+              next.download ||
+              next.expiry !== "" ||
+              next.limit !== "50" ||
+              next.instructions !== ""
+          )
           setBaseline(snapshot(next))
         })
         .catch(() => {
@@ -217,9 +230,11 @@ export function ShareDialog({
   const modelGroup = models?.find(
     (m) => String(m.connection_id) === draft.connection
   )
+  const fallbackName = suggestedName(draft.marks, index)
+  const name = draft.name.trim() || fallbackName
   const valid =
     hasScope &&
-    draft.name.trim().length > 0 &&
+    name.length > 0 &&
     draft.name.length <= 80 &&
     draft.connection !== "" &&
     modelGroup !== undefined &&
@@ -232,7 +247,7 @@ export function ShareDialog({
       (draft.password.length >= 4 && draft.password.length <= 128))
   function close(force = false) {
     if (savingRef.current || (!force && dirty && !created)) return
-    if (stashed?.shareId === shareId) stashed = undefined
+    dropDraft(shareId)
     onClose()
     window.setTimeout(() => opener.current?.focus(), 0)
   }
@@ -244,7 +259,7 @@ export function ShareDialog({
     setError(false)
     try {
       const payload = {
-        name: draft.name.trim(),
+        name,
         scope: {
           folder_ids: scope.folder_ids,
           excluded_folder_ids: scope.excluded_folder_ids,
@@ -267,7 +282,7 @@ export function ShareDialog({
               draft.passwordMode === "keep" ? payload : { ...payload, password }
             )
       onSaved?.()
-      if (stashed?.shareId === shareId) stashed = undefined
+      dropDraft(shareId)
       if (shareId === undefined) setCreated(result)
       else closeAfterSave()
     } catch {
@@ -291,6 +306,39 @@ export function ShareDialog({
       setError(true)
     }
   }
+  const choice = draft.connection
+    ? `${draft.connection}:${modelGroup?.models.includes(draft.model) ? draft.model : ""}`
+    : ""
+  // A connection that lists no models takes a typed name.
+  const typed = modelGroup !== undefined && modelGroup.models.length === 0
+  const passwordLabel = intl.formatMessage({
+    id: "share_password_enabled_label",
+    defaultMessage: "Password",
+  })
+  const passwordHint = intl.formatMessage({
+    id: "share_password_label",
+    defaultMessage: "Password (4–128 characters)",
+  })
+  const downloadLabel = intl.formatMessage({
+    id: "share_allow_download_label",
+    defaultMessage: "Allow file downloads",
+  })
+  const nameLabel = intl.formatMessage({
+    id: "share_name_label",
+    defaultMessage: "Name",
+  })
+  const modelLabel = intl.formatMessage({
+    id: "share_model_label",
+    defaultMessage: "Model",
+  })
+  const modelNameLabel = intl.formatMessage({
+    id: "share_model_name_label",
+    defaultMessage: "Model name",
+  })
+  const copyLabel = intl.formatMessage({
+    id: "share_copy_button",
+    defaultMessage: "Copy",
+  })
   return (
     <Dialog
       open={open}
@@ -300,49 +348,25 @@ export function ShareDialog({
     >
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-lg"
       >
-        <DialogHeader>
-          <DialogTitle>
-            {shareId === undefined
-              ? intl.formatMessage({
-                  id: "share_create_title",
-                  defaultMessage: "Share sources",
-                })
-              : intl.formatMessage({
-                  id: "share_edit_title",
-                  defaultMessage: "Edit link",
-                })}
-          </DialogTitle>
-          {!created && (
-            <DialogDescription>
-              {intl.formatMessage({
-                id: "share_dialog_body",
-                defaultMessage: "Choose what this link can access.",
+        <DialogTitle className="px-5 pt-5 pb-3">
+          {shareId === undefined
+            ? intl.formatMessage({
+                id: "share_create_title",
+                defaultMessage: "Share sources",
+              })
+            : intl.formatMessage({
+                id: "share_edit_title",
+                defaultMessage: "Edit link",
               })}
-            </DialogDescription>
-          )}
-        </DialogHeader>
+        </DialogTitle>
         {created ? (
-          <div className="space-y-3">
+          <div className="space-y-4 px-5 pb-5">
             {created.link ? (
-              <>
-                <p className="break-all select-text">{created.link}</p>
-                <Button
-                  onClick={() => void copy()}
-                  aria-label={intl.formatMessage({
-                    id: "share_copy_button",
-                    defaultMessage: "Copy",
-                  })}
-                >
-                  {copied
-                    ? "✓"
-                    : intl.formatMessage({
-                        id: "share_copy_button",
-                        defaultMessage: "Copy",
-                      })}
-                </Button>
-              </>
+              <p className="rounded-lg bg-muted px-3 py-2 break-all select-text">
+                {created.link}
+              </p>
             ) : (
               <p>
                 {intl.formatMessage({
@@ -361,94 +385,95 @@ export function ShareDialog({
                 })}
               </p>
             )}
-            <Button variant="ghost" onClick={() => close(true)}>
-              {intl.formatMessage({
-                id: "share_done_button",
-                defaultMessage: "Done",
-              })}
-            </Button>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => close(true)}>
+                {intl.formatMessage({
+                  id: "share_done_button",
+                  defaultMessage: "Done",
+                })}
+              </Button>
+              {created.link && (
+                <Button onClick={() => void copy()} aria-label={copyLabel}>
+                  {copied ? "✓" : copyLabel}
+                </Button>
+              )}
+            </div>
           </div>
         ) : (
-          <form onSubmit={(event) => void submit(event)} className="space-y-4">
-            {error && (
-              <p role="alert">
-                {intl.formatMessage({
-                  id: "share_error",
-                  defaultMessage: "Something went wrong. Try again.",
-                })}
-              </p>
-            )}
-            {(detailLoading || loadingModels) && (
-              <p role="status">
-                {intl.formatMessage({
-                  id: "share_loading_status",
-                  defaultMessage: "Loading…",
-                })}
-              </p>
-            )}
-            {!detailLoading && !detailFailed && (
-              <>
-                <ShareScopePicker
-                  index={index}
-                  marks={draft.marks}
-                  onChange={(value) => set("marks", value)}
-                />
-                <label className="block">
+          <form
+            onSubmit={(event) => void submit(event)}
+            className="flex min-h-0 flex-col"
+          >
+            <div className="min-h-0 space-y-4 overflow-x-hidden overflow-y-auto px-5 pb-1">
+              {error && (
+                <p role="alert">
                   {intl.formatMessage({
-                    id: "share_name_label",
-                    defaultMessage: "Name",
+                    id: "share_error",
+                    defaultMessage: "Something went wrong. Try again.",
                   })}
-                  <input
-                    className="mt-1 w-full rounded-lg bg-muted p-2"
-                    aria-label={intl.formatMessage({
-                      id: "share_name_label",
-                      defaultMessage: "Name",
-                    })}
-                    maxLength={80}
-                    value={draft.name}
-                    onChange={(e) => set("name", e.target.value)}
+                </p>
+              )}
+              {(detailLoading || loadingModels) && (
+                <p role="status" className="text-muted-foreground">
+                  {intl.formatMessage({
+                    id: "share_loading_status",
+                    defaultMessage: "Loading…",
+                  })}
+                </p>
+              )}
+              {!detailLoading && !detailFailed && (
+                <>
+                  <ShareScopePicker
+                    index={index}
+                    marks={draft.marks}
+                    onChange={(value) => set("marks", value)}
                   />
-                </label>
-                {models?.length === 0 && (
-                  <p>
-                    {intl.formatMessage({
-                      id: "share_models_empty",
-                      defaultMessage:
-                        "Add an API-key connection in Text gen settings first.",
-                    })}{" "}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => {
-                        stashed = { shareId, draft }
-                        onOpenModels()
-                      }}
-                    >
+                  <label className="block space-y-1.5">
+                    <span className="font-medium">{nameLabel}</span>
+                    <Input
+                      aria-label={nameLabel}
+                      maxLength={80}
+                      // Left empty, the link takes the name of what it shares.
+                      placeholder={fallbackName}
+                      value={draft.name}
+                      onChange={(e) => set("name", e.target.value)}
+                    />
+                  </label>
+                  {models?.length === 0 && (
+                    <p className="text-muted-foreground">
                       {intl.formatMessage({
-                        id: "share_open_models_button",
-                        defaultMessage: "Open Text gen settings",
-                      })}
-                    </Button>
-                  </p>
-                )}
-                {models && models.length > 0 && (
-                  <>
-                    <label className="block">
-                      {intl.formatMessage({
-                        id: "share_connection_label",
-                        defaultMessage: "Connection",
-                      })}
-                      <select
-                        className="mt-1 w-full rounded-lg bg-muted p-2"
-                        value={draft.connection}
+                        id: "share_models_empty",
+                        defaultMessage:
+                          "Add an API-key connection in Text gen settings first.",
+                      })}{" "}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          keepDraft(shareId, draft)
+                          onOpenModels()
+                        }}
+                      >
+                        {intl.formatMessage({
+                          id: "share_open_models_button",
+                          defaultMessage: "Open Text gen settings",
+                        })}
+                      </Button>
+                    </p>
+                  )}
+                  {models && models.length > 0 && (
+                    <div className="space-y-1.5">
+                      <span className="font-medium">{modelLabel}</span>
+                      <Select
+                        aria-label={modelLabel}
+                        value={choice}
                         onChange={(e) => {
-                          const group = models.find(
-                            (m) => String(m.connection_id) === e.target.value
-                          )
+                          const at = e.target.value.indexOf(":")
                           setDraft((d) => ({
                             ...d,
-                            connection: e.target.value,
-                            model: group?.models[0] ?? "",
+                            connection: e.target.value.slice(0, at),
+                            model: e.target.value.slice(at + 1),
                           }))
                         }}
                       >
@@ -458,138 +483,142 @@ export function ShareDialog({
                             defaultMessage: "Choose a connection",
                           })}
                         </option>
-                        {models.map((m) => (
-                          <option key={m.connection_id} value={m.connection_id}>
-                            {m.connection_label}
-                          </option>
+                        {models.map((group) => (
+                          <optgroup
+                            key={group.connection_id}
+                            label={group.connection_label}
+                          >
+                            {group.models.map((model) => (
+                              <option
+                                key={model}
+                                value={`${group.connection_id}:${model}`}
+                              >
+                                {model}
+                              </option>
+                            ))}
+                            {group.models.length === 0 && (
+                              <option value={`${group.connection_id}:`}>
+                                {group.connection_label}
+                              </option>
+                            )}
+                          </optgroup>
                         ))}
-                      </select>
-                    </label>
-                    <label className="block">
-                      {intl.formatMessage({
-                        id: "share_model_label",
-                        defaultMessage: "Model",
-                      })}
-                      {modelGroup && modelGroup.models.length > 0 ? (
-                        <select
-                          className="mt-1 w-full rounded-lg bg-muted p-2"
-                          value={draft.model}
-                          onChange={(e) => set("model", e.target.value)}
-                        >
-                          {!modelGroup.models.includes(draft.model) && (
-                            <option value={draft.model}>{draft.model}</option>
-                          )}
-                          {modelGroup.models.map((m) => (
-                            <option key={m}>{m}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          className="mt-1 w-full rounded-lg bg-muted p-2"
+                      </Select>
+                      {typed && (
+                        <Input
+                          aria-label={modelNameLabel}
+                          placeholder={modelNameLabel}
                           value={draft.model}
                           onChange={(e) => set("model", e.target.value)}
                         />
                       )}
-                    </label>
-                  </>
-                )}
-                <label className="flex gap-2">
-                  <Checkbox
-                    aria-labelledby="share-password-label"
-                    checked={draft.passwordMode !== "none"}
-                    onCheckedChange={(checked) =>
-                      set("passwordMode", checked ? "set" : "none")
-                    }
-                  />
-                  <span id="share-password-label">
-                    {intl.formatMessage({
-                      id: "share_password_enabled_label",
-                      defaultMessage: "Password",
-                    })}
-                  </span>
-                </label>
-                {draft.passwordMode === "keep" && (
+                    </div>
+                  )}
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => set("passwordMode", "set")}
+                    size="sm"
+                    className="-ml-2 text-muted-foreground"
+                    aria-expanded={more}
+                    onClick={() => setMore(!more)}
                   >
                     {intl.formatMessage({
-                      id: "share_change_password_button",
-                      defaultMessage: "Change password",
+                      id: "share_more_options_button",
+                      defaultMessage: "Options",
                     })}
-                  </Button>
-                )}
-                {draft.passwordMode === "set" && (
-                  <label className="block">
-                    {intl.formatMessage({
-                      id: "share_password_label",
-                      defaultMessage: "Password (4–128 characters)",
-                    })}
-                    <input
-                      className="mt-1 w-full rounded-lg bg-muted p-2"
-                      type="password"
-                      minLength={4}
-                      maxLength={128}
-                      value={draft.password}
-                      onChange={(e) => set("password", e.target.value)}
+                    <ChevronDownIcon
+                      data-icon="inline-end"
+                      className={more ? "rotate-180" : undefined}
                     />
-                  </label>
-                )}
-                <label className="flex gap-2">
-                  <Checkbox
-                    aria-labelledby="share-download-label"
-                    checked={draft.download}
-                    onCheckedChange={(checked) => set("download", checked)}
-                  />
-                  <span id="share-download-label">
-                    {intl.formatMessage({
-                      id: "share_allow_download_label",
-                      defaultMessage: "Allow file downloads",
-                    })}
-                  </span>
-                </label>
-                <label className="block">
-                  {intl.formatMessage({
-                    id: "share_expiry_label",
-                    defaultMessage: "Expires (optional)",
-                  })}
-                  <input
-                    className="mt-1 w-full rounded-lg bg-muted p-2"
-                    type="datetime-local"
-                    value={draft.expiry}
-                    onChange={(e) => set("expiry", e.target.value)}
-                  />
-                </label>
-                <label className="block">
-                  {intl.formatMessage({
-                    id: "share_daily_limit_label",
-                    defaultMessage: "Questions per day",
-                  })}
-                  <input
-                    className="mt-1 w-full rounded-lg bg-muted p-2"
-                    type="number"
-                    min="1"
-                    max="10000"
-                    value={draft.limit}
-                    onChange={(e) => set("limit", e.target.value)}
-                  />
-                </label>
-                <label className="block">
-                  {intl.formatMessage({
-                    id: "share_instructions_label",
-                    defaultMessage: "Answering instructions",
-                  })}
-                  <textarea
-                    className="mt-1 w-full resize-none rounded-lg bg-muted p-2"
-                    maxLength={4000}
-                    value={draft.instructions}
-                    onChange={(e) => set("instructions", e.target.value)}
-                  />
-                </label>
-              </>
-            )}
-            <div className="sticky -bottom-4 -mx-4 -mb-4 flex justify-end gap-2 bg-popover p-4">
+                  </Button>
+                  {more && (
+                    <div className="space-y-4">
+                      <label className="flex items-center justify-between gap-3">
+                        <span>{passwordLabel}</span>
+                        <Switch
+                          aria-label={passwordLabel}
+                          checked={draft.passwordMode !== "none"}
+                          onCheckedChange={(checked) =>
+                            set("passwordMode", checked ? "set" : "none")
+                          }
+                        />
+                      </label>
+                      {draft.passwordMode === "keep" && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="-ml-2"
+                          onClick={() => set("passwordMode", "set")}
+                        >
+                          {intl.formatMessage({
+                            id: "share_change_password_button",
+                            defaultMessage: "Change password",
+                          })}
+                        </Button>
+                      )}
+                      {draft.passwordMode === "set" && (
+                        <Input
+                          type="password"
+                          autoComplete="new-password"
+                          aria-label={passwordHint}
+                          placeholder={passwordHint}
+                          minLength={4}
+                          maxLength={128}
+                          value={draft.password}
+                          onChange={(e) => set("password", e.target.value)}
+                        />
+                      )}
+                      <label className="flex items-center justify-between gap-3">
+                        <span>{downloadLabel}</span>
+                        <Switch
+                          aria-label={downloadLabel}
+                          checked={draft.download}
+                          onCheckedChange={(checked) =>
+                            set("download", checked)
+                          }
+                        />
+                      </label>
+                      <ExpiryField
+                        value={draft.expiry}
+                        onChange={(value) => set("expiry", value)}
+                      />
+                      <label className="flex items-center justify-between gap-3">
+                        <span>
+                          {intl.formatMessage({
+                            id: "share_daily_limit_label",
+                            defaultMessage: "Questions per day",
+                          })}
+                        </span>
+                        <Input
+                          type="number"
+                          min="1"
+                          max="10000"
+                          className="w-24 text-right"
+                          value={draft.limit}
+                          onChange={(e) => set("limit", e.target.value)}
+                        />
+                      </label>
+                      <label className="block space-y-1.5">
+                        <span>
+                          {intl.formatMessage({
+                            id: "share_instructions_label",
+                            defaultMessage: "Answering instructions",
+                          })}
+                        </span>
+                        <Textarea
+                          className="max-h-32 resize-none"
+                          maxLength={4000}
+                          value={draft.instructions}
+                          onChange={(e) => set("instructions", e.target.value)}
+                        />
+                      </label>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 px-5 py-4">
               <Button
                 type="button"
                 variant="ghost"
@@ -632,5 +661,79 @@ export function ShareDialog({
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** A date as a `datetime-local` field writes it, in the owner's time. */
+function localInput(at: Date): string {
+  return new Date(at.getTime() - at.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16)
+}
+
+function ExpiryField({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (value: string) => void
+}) {
+  const label = intl.formatMessage({
+    id: "share_expiry_label",
+    defaultMessage: "Expires (optional)",
+  })
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-3">
+        <span>{label}</span>
+        <div className="w-44">
+          <Select
+            aria-label={label}
+            value={value ? "date" : "never"}
+            onChange={(e) => {
+              const days = Number(e.target.value)
+              if (e.target.value === "never") onChange("")
+              else if (days > 0)
+                onChange(localInput(new Date(Date.now() + days * 86_400_000)))
+            }}
+          >
+            <option value="never">
+              {intl.formatMessage({
+                id: "share_expiry_never_label",
+                defaultMessage: "Never",
+              })}
+            </option>
+            {value && (
+              <option value="date">
+                {intl.formatMessage({
+                  id: "share_expiry_date_label",
+                  defaultMessage: "On a date",
+                })}
+              </option>
+            )}
+            {[1, 7, 30].map((days) => (
+              <option key={days} value={days}>
+                {intl.formatMessage(
+                  {
+                    id: "share_expiry_after_label",
+                    defaultMessage:
+                      "{days, plural, one {In # day} other {In # days}}",
+                  },
+                  { days }
+                )}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+      {value && (
+        <Input
+          type="datetime-local"
+          aria-label={label}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </div>
   )
 }

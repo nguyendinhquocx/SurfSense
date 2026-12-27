@@ -1,7 +1,24 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { ArrowLeftIcon } from "@/components/ui/icons"
+import { CitationChunkText } from "@/features/chat/citation-chunk-text"
 import { intl } from "@/i18n/intl"
 import { getShareTurns, type ShareTurn } from "./api"
+import { groupByGuest, type Conversation } from "./guest-conversations"
+
+const when = (at: string) =>
+  new Date(at).toLocaleString(undefined, {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+
+const guestLabel = (number: number) =>
+  intl.formatMessage(
+    { id: "share_guest_number_title", defaultMessage: "Guest {number}" },
+    { number }
+  )
 
 export function ShareTurns({ shareId }: { shareId: number }) {
   const [turns, setTurns] = useState<ShareTurn[]>([])
@@ -9,6 +26,7 @@ export function ShareTurns({ shareId }: { shareId: number }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [open, setOpen] = useState<string | null>(null)
   useEffect(() => {
     let active = true
     getShareTurns(shareId)
@@ -42,24 +60,44 @@ export function ShareTurns({ shareId }: { shareId: number }) {
       setLoading(false)
     }
   }
+  const guests = groupByGuest(turns)
+  const thread = guests
+    .flatMap((guest) => guest.conversations)
+    .find((conversation) => conversation.key === open)
+
+  if (thread)
+    return <Thread conversation={thread} onBack={() => setOpen(null)} />
+
   return (
-    <div className="space-y-4">
-      {turns.map((turn) => (
-        <article key={turn.id} className="space-y-2 text-sm break-words">
-          <div className="text-muted-foreground">
-            {turn.visitor} · {new Date(turn.created_at).toLocaleString()}
-          </div>
-          <p className="font-medium whitespace-pre-wrap">{turn.question}</p>
-          <p className="whitespace-pre-wrap">{turn.answer}</p>
-          {turn.hidden && (
-            <p className="text-muted-foreground">
-              {intl.formatMessage({
-                id: "share_turn_hidden_status",
-                defaultMessage: "Hidden from guest",
-              })}
-            </p>
-          )}
-        </article>
+    <div className="space-y-5 text-sm">
+      {guests.map((guest) => (
+        <section key={guest.number} className="space-y-1">
+          <h3 className="font-medium">{guestLabel(guest.number)}</h3>
+          {guest.conversations.map((conversation) => (
+            <Button
+              key={conversation.key}
+              type="button"
+              variant="ghost"
+              className="-mx-2 flex h-auto w-[calc(100%+1rem)] min-w-0 flex-col items-start gap-0.5 px-2 py-1.5 font-normal"
+              onClick={() => setOpen(conversation.key)}
+            >
+              <span className="w-full truncate text-left">
+                {conversation.turns[0].question}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {intl.formatMessage(
+                  {
+                    id: "share_questions_status",
+                    defaultMessage: "{count} questions",
+                  },
+                  { count: conversation.turns.length }
+                )}
+                {" · "}
+                {when(conversation.lastAt)}
+              </span>
+            </Button>
+          ))}
+        </section>
       ))}
       {!loading && !error && turns.length === 0 && (
         <p>
@@ -92,7 +130,7 @@ export function ShareTurns({ shareId }: { shareId: number }) {
         </div>
       )}
       {loading && (
-        <p role="status">
+        <p role="status" className="text-muted-foreground">
           {intl.formatMessage({
             id: "share_loading_status",
             defaultMessage: "Loading…",
@@ -111,6 +149,56 @@ export function ShareTurns({ shareId }: { shareId: number }) {
           })}
         </Button>
       )}
+    </div>
+  )
+}
+
+function Thread({
+  conversation,
+  onBack,
+}: {
+  conversation: Conversation
+  onBack: () => void
+}) {
+  return (
+    <div className="space-y-5 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="-ml-2 text-muted-foreground"
+          onClick={onBack}
+        >
+          <ArrowLeftIcon data-icon="inline-start" />
+          {intl.formatMessage({
+            id: "share_guests_back_button",
+            defaultMessage: "All guests",
+          })}
+        </Button>
+        <span className="text-muted-foreground">
+          {guestLabel(conversation.guest)}
+        </span>
+      </div>
+      {conversation.turns.map((turn) => (
+        <article key={turn.id} className="min-w-0 space-y-2">
+          <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-muted px-3 py-2 wrap-anywhere whitespace-pre-wrap">
+            {turn.question}
+          </p>
+          {/* The passage numbers point into the guest's page, not this one. */}
+          <CitationChunkText
+            content={turn.answer.replace(/\s*\[citation:\d+\]/g, "")}
+          />
+          <p className="text-xs text-muted-foreground">
+            {when(turn.created_at)}
+            {turn.hidden &&
+              ` · ${intl.formatMessage({
+                id: "share_turn_hidden_status",
+                defaultMessage: "Hidden from guest",
+              })}`}
+          </p>
+        </article>
+      ))}
     </div>
   )
 }

@@ -45,7 +45,7 @@ export function ShareScopePicker({
           return (
             <div key={`f${id}`}>
               <label
-                className="flex min-h-9 min-w-0 items-center gap-2"
+                className="flex min-h-8 min-w-0 items-center gap-2"
                 style={{ paddingInlineStart: depth * 16 }}
               >
                 <Checkbox
@@ -82,7 +82,7 @@ export function ShareScopePicker({
         {(index.childDocuments.get(parent) ?? []).map((doc) => (
           <label
             key={`d${doc.id}`}
-            className="flex min-h-9 min-w-0 items-center gap-2"
+            className="flex min-h-8 min-w-0 items-center gap-2"
             style={{ paddingInlineStart: depth * 16 }}
           >
             <Checkbox
@@ -121,44 +121,26 @@ export function ShareScopePicker({
       </>
     )
   }
-  const selected = [...marks.folders]
-    .filter(([, included]) => included)
-    .map(([id]) => index.folders.get(id)?.name)
-    .filter(Boolean)
-  const documents = [...marks.documents.values()].filter(Boolean).length
-  const excluded = [
-    ...marks.documents.values(),
-    ...marks.folders.values(),
-  ].filter((x) => !x).length
+  const folderChosen = [...marks.folders.values()].some(Boolean)
+  const chosen = folderChosen || [...marks.documents.values()].some(Boolean)
   return (
-    <div>
-      <div className="max-h-52 min-w-0 overflow-x-hidden overflow-y-auto">
+    <div className="space-y-1.5">
+      <div className="max-h-56 min-w-0 overflow-x-hidden overflow-y-auto rounded-lg bg-muted/50 p-2">
         {rows(TOP, 0)}
       </div>
-      {selected.length > 0 && (
-        <p className="text-sm break-all text-muted-foreground">
-          {selected.join(", ")} ·{" "}
-          {intl.formatMessage({
-            id: "share_dynamic_folder_body",
-            defaultMessage: "Files added later are shared too.",
-          })}
+      {(folderChosen || !chosen) && (
+        <p className="text-xs text-muted-foreground">
+          {folderChosen
+            ? intl.formatMessage({
+                id: "share_dynamic_folder_body",
+                defaultMessage: "Files added later are shared too.",
+              })
+            : intl.formatMessage({
+                id: "share_scope_empty",
+                defaultMessage: "No sources selected yet.",
+              })}
         </p>
       )}
-      <p className="text-sm text-muted-foreground">
-        {selected.length === 0 && documents === 0
-          ? intl.formatMessage({
-              id: "share_scope_empty",
-              defaultMessage: "No sources selected yet.",
-            })
-          : intl.formatMessage(
-              {
-                id: "share_scope_summary_body",
-                defaultMessage:
-                  "{documents} individual files · {excluded} exclusions",
-              },
-              { documents, excluded }
-            )}
-      </p>
     </div>
   )
 }
