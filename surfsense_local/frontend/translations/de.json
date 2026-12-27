@@ -2312,5 +2312,7 @@
   "share_more_options_button": "Options",
   "share_guest_number_title": "Guest {number}",
   "share_guests_back_button": "All guests",
-  "share_questions_status": "{count} questions"
+  "share_questions_status": "{count} questions",
+  "guest_new_conversation_button": "New conversation",
+  "guest_resize_panel_aria": "Resize detail panel"
 }
