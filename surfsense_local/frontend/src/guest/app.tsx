@@ -117,11 +117,48 @@ export function App() {
   const trigger = useRef<HTMLElement | null>(null)
   const sourceTrigger = useRef<HTMLButtonElement>(null)
   const controller = useRef<AbortController | null>(null)
+  const historyKey = useRef(`guest-${Math.random().toString(36).slice(2)}`)
+  const pushLayer = (layer: "drawer" | "detail") => {
+    if (window.innerWidth <= 800)
+      history.pushState(
+        { ...history.state, guestLayer: layer, guestKey: historyKey.current },
+        ""
+      )
+  }
+  const closeDrawer = () => {
+    if (
+      history.state?.guestKey === historyKey.current &&
+      history.state?.guestLayer === "drawer"
+    )
+      history.back()
+    setSourceOpen(false)
+    requestAnimationFrame(() => sourceTrigger.current?.focus())
+  }
   const closePanel = () => {
+    if (
+      history.state?.guestKey === historyKey.current &&
+      history.state?.guestLayer === "detail"
+    )
+      history.back()
     setPanel(null)
     setFile(null)
     requestAnimationFrame(() => trigger.current?.focus())
   }
+  useEffect(() => {
+    const pop = (event: PopStateEvent) => {
+      const layer =
+        event.state?.guestKey === historyKey.current
+          ? event.state.guestLayer
+          : null
+      if (layer !== "detail") {
+        setPanel(null)
+        setFile(null)
+      }
+      if (!layer) setSourceOpen(false)
+    }
+    window.addEventListener("popstate", pop)
+    return () => window.removeEventListener("popstate", pop)
+  }, [])
   const fail = (err: unknown) => {
     if (err instanceof GuestError && err.code === "link_unavailable")
       setPhase("unavailable")
@@ -161,10 +198,6 @@ export function App() {
     const box = conversation.current
     if (box) box.scrollTop = box.scrollHeight
   }, [turns, phase])
-  const sourceClose = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (sourceOpen) sourceClose.current?.focus()
-  }, [sourceOpen])
   useEffect(() => {
     if (!api || !panel) return
     const c = new AbortController()
@@ -180,10 +213,7 @@ export function App() {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (panel || file) closePanel()
-        else if (sourceOpen) {
-          setSourceOpen(false)
-          requestAnimationFrame(() => sourceTrigger.current?.focus())
-        }
+        else if (sourceOpen) closeDrawer()
       }
     }
     window.addEventListener("keydown", key)
@@ -360,13 +390,27 @@ export function App() {
           static
           ref={sourceTrigger}
           className="shrink-0"
-          onClick={() => setSourceOpen(!sourceOpen)}
+          onClick={() => {
+            if (sourceOpen) closeDrawer()
+            else {
+              pushLayer("drawer")
+              setSourceOpen(true)
+            }
+          }}
           aria-expanded={sourceOpen}
         >
           {t("sources")} ({sources.length})
         </Button>
       </header>
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-clip rounded-[16px] border bg-background shadow-sm">
+        {sourceOpen && (
+          <button
+            type="button"
+            aria-label={t("close")}
+            className="absolute inset-0 z-20 bg-black/30 min-[801px]:hidden"
+            onClick={closeDrawer}
+          />
+        )}
         <aside
           className={`flex w-[280px] shrink-0 flex-col gap-1 overflow-y-auto border-r bg-background p-3 max-[800px]:absolute max-[800px]:inset-y-0 max-[800px]:left-0 max-[800px]:z-30 max-[800px]:w-[min(320px,85vw)] max-[800px]:shadow-lg ${sourceOpen ? "max-[800px]:flex" : "max-[800px]:hidden"}`}
           aria-label={t("sources")}
@@ -409,12 +453,8 @@ export function App() {
             <Button
               variant="bare"
               static
-              ref={sourceClose}
               className="min-[801px]:hidden"
-              onClick={() => {
-                setSourceOpen(false)
-                sourceTrigger.current?.focus()
-              }}
+              onClick={closeDrawer}
             >
               {t("close")}
             </Button>
@@ -440,6 +480,7 @@ export function App() {
                       aria-label={`${t("view")}: ${s.title}`}
                       onClick={(e) => {
                         trigger.current = e.currentTarget
+                        if (!panel && !file) pushLayer("detail")
                         setPanel(null)
                         setFile(s)
                       }}
@@ -501,6 +542,7 @@ export function App() {
                         streaming={pending && turn.id === turns.at(-1)?.id}
                         open={(chunk, element) => {
                           trigger.current = element
+                          if (!panel && !file) pushLayer("detail")
                           setFile(null)
                           setPassage(null)
                           setError("")
@@ -578,7 +620,7 @@ export function App() {
               id="guest-detail"
               role="dialog"
               aria-label={file?.title ?? t("citation")}
-              className="h-full min-w-0 shrink-0 max-[800px]:absolute max-[800px]:inset-0 max-[800px]:z-40 max-[800px]:w-full!"
+              className="h-full min-w-0 shrink-0 max-[800px]:fixed max-[800px]:inset-0 max-[800px]:z-40 max-[800px]:h-dvh max-[800px]:w-full!"
               style={{ width: `min(${panelWidth}px, calc(100% - 520px))` }}
             >
               {file && api ? (

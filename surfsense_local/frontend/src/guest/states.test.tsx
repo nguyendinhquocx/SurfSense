@@ -149,6 +149,28 @@ describe("guest states and controls", () => {
       }
     }
   )
+  it.each(["scrim", "escape", "back"])(
+    "closes the mobile drawer with %s",
+    async (method) => {
+      vi.stubGlobal("innerWidth", 375)
+      vi.stubGlobal("fetch", mockApi(false))
+      render(<App />)
+      const toggle = await screen.findByRole("button", {
+        name: /sources \(1\)|nguồn \(1\)/i,
+      })
+      fireEvent.click(toggle)
+      expect(toggle.getAttribute("aria-expanded")).toBe("true")
+      if (method === "scrim")
+        fireEvent.click(
+          screen.getAllByRole("button", { name: /^(close|đóng)$/i })[0]
+        )
+      if (method === "escape") fireEvent.keyDown(window, { key: "Escape" })
+      if (method === "back") history.back()
+      await waitFor(() =>
+        expect(toggle.getAttribute("aria-expanded")).toBe("false")
+      )
+    }
+  )
   it("submits Enter but not Shift+Enter", async () => {
     const fetcher = mockApi(false)
     vi.stubGlobal("fetch", fetcher)
