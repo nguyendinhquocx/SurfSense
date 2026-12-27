@@ -369,29 +369,39 @@ export function App() {
       </main>
     )
   return (
-    <div className="shell">
-      <header>
+    <div className="flex h-dvh min-w-0 flex-col bg-app-shell p-2">
+      <header className="flex min-w-0 items-center gap-2 px-2 py-1 min-[801px]:hidden">
         <strong>Notebook</strong>
-        <span>{share?.name}</span>
+        <span className="min-w-0 flex-1 truncate">{share?.name}</span>
         <Button
           variant="bare"
           static
           ref={sourceTrigger}
-          className="drawer-toggle"
+          className="shrink-0"
           onClick={() => setSourceOpen(!sourceOpen)}
           aria-expanded={sourceOpen}
         >
           {t("sources")} ({sources.length})
         </Button>
       </header>
-      <div className="layout">
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-clip rounded-[16px] border bg-background shadow-sm">
         <aside
-          className={sourceOpen ? "sources open" : "sources"}
+          className={`flex w-[280px] shrink-0 flex-col gap-1 overflow-y-auto border-r bg-background p-3 max-[800px]:absolute max-[800px]:inset-y-0 max-[800px]:left-0 max-[800px]:z-30 max-[800px]:w-[min(320px,85vw)] max-[800px]:shadow-lg ${sourceOpen ? "max-[800px]:flex" : "max-[800px]:hidden"}`}
           aria-label={t("sources")}
         >
+          <div className="mb-3 flex min-w-0 items-center gap-2 px-2 py-2">
+            <strong>Notebook</strong>
+            <span
+              className="min-w-0 truncate text-sm text-muted-foreground"
+              title={share?.name}
+            >
+              {share?.name}
+            </span>
+          </div>
           <Button
             variant="bare"
             static
+            className="w-full justify-start rounded-lg text-sm"
             disabled={pending}
             onClick={() => setCurrentConversation(null)}
           >
@@ -402,19 +412,23 @@ export function App() {
               variant="bare"
               static
               key={id}
+              className="w-full justify-start overflow-hidden rounded-lg text-left text-sm"
+              title={group[0].question}
               disabled={pending}
               onClick={() => setCurrentConversation(id)}
             >
-              {group[0].question}
+              <span className="truncate">{group[0].question}</span>
             </Button>
           ))}
-          <div className="panel-head">
-            <h2>{t("sources")}</h2>
+          <div className="mt-5 flex items-center justify-between px-2">
+            <h2 className="text-sm font-medium text-muted-foreground">
+              {t("sources")}
+            </h2>
             <Button
               variant="bare"
               static
               ref={sourceClose}
-              className="drawer-close"
+              className="min-[801px]:hidden"
               onClick={() => {
                 setSourceOpen(false)
                 sourceTrigger.current?.focus()
