@@ -3,6 +3,7 @@ import { LexicalComposerInput } from "@assistant-ui/react-lexical"
 import { $getSelection, $isRangeSelection, type LexicalEditor } from "lexical"
 import { useRef, type ReactNode } from "react"
 
+import { useTypeAnywhere } from "@/hooks/use-type-anywhere"
 import { cn } from "@/lib/utils"
 
 import { composerTextClassName } from "../composer-text-class"
@@ -35,6 +36,7 @@ export function ComposerInput({
   children?: ReactNode
 }) {
   const editor = useRef<LexicalEditor | null>(null)
+  useTypeAnywhere(() => editor.current?.getRootElement() ?? null)
   return (
     <LexicalComposerInput
       data-reveal-steady=""

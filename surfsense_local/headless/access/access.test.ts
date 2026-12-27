@@ -246,6 +246,17 @@ async function fetchWithProto(ask: Awaited<ReturnType<typeof serve>>["ask"], pro
   return response.headers.get("set-cookie") ?? ""
 }
 
+test("opening the app renews a signed-in session for another 400 days", async (t) => {
+  const { ask } = await serve(t, { password: PASSWORD })
+  const signedIn = await ask({ method: "POST", path: "/access/sign-in", body: { password: PASSWORD } })
+
+  const inside = await ask({ path: "/access/state", cookie: signedIn.cookie })
+  const outside = await ask({ path: "/access/state" })
+
+  assert.match(inside.response.headers.get("set-cookie") ?? "", /Max-Age=34560000/)
+  assert.equal(outside.response.headers.get("set-cookie"), null)
+})
+
 test("five wrong passwords in a minute slow the sixth guess, even a right one", async (t) => {
   const { ask } = await serve(t, { password: PASSWORD })
   const guess = (password: string) =>

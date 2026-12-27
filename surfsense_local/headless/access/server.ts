@@ -317,9 +317,15 @@ export function startAccess(options: AccessOptions): Promise<Server> {
       if (url.pathname.startsWith("/access/") && !csrfAllowed(raw.method ?? "", raw.headers.origin, raw.headers["sec-fetch-site"]?.toString(), raw.headers["x-forwarded-proto"]?.toString() ?? (request.secure ? "https" : "http"), request.host)) return end(response, 403)
       if (url.pathname === "/access/state" && raw.method === "GET") {
         const record = readPassword(options.dataDir)
-        return end(response, 200, {}, {
+        const inside = signedIn(request)
+        // The app asks this each time it opens: the session starts over from now.
+        const renewed: Record<string, string> =
+          inside && record !== null
+            ? { "Set-Cookie": cookieHeader(issue(key, record.version, Date.now()), request.secure) }
+            : {}
+        return end(response, 200, renewed, {
           password: record !== null,
-          signedIn: signedIn(request),
+          signedIn: inside,
           host: isHostRequest(request.host, request.client, options.gateway()),
           // Who may change it: "setup" means only the server's setup.
           source: record?.source ?? null,

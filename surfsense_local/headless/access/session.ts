@@ -3,7 +3,9 @@
 import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto"
 
 export const COOKIE = "surfsense_session"
-export const MAX_AGE_SECONDS = 30 * 24 * 60 * 60
+// The longest a browser keeps a cookie. Each visit starts it again, so a browser
+// in use is not asked for the password again; changing the password ends all.
+export const MAX_AGE_SECONDS = 400 * 24 * 60 * 60
 
 export function sessionKey(secret: string): Buffer {
   // A key of its own, so a session can never stand in for anything else the secret protects.
