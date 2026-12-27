@@ -15,6 +15,7 @@ import {
   SquareDashedMousePointerIcon,
   Trash2Icon,
   ViewIcon,
+  ShareIcon,
 } from "@/components/ui/icons"
 
 import { Button } from "@/components/ui/button"
@@ -336,6 +337,7 @@ export const DocumentRow = memo(function DocumentRow({
                       <DropdownMenuItem
                         onClick={() => actions.onShare?.(document.id)}
                       >
+                        <ShareIcon />
                         {intl.formatMessage({
                           id: "share_open_button",
                           defaultMessage: "Share",

@@ -32,7 +32,8 @@ export function SharedMark({
             type="button"
             title={label}
             aria-label={label}
-            className="shrink-0 rounded-md px-1 text-xs text-muted-foreground hover:bg-muted focus-visible:bg-muted"
+            // The margin is where the row's "⋯" sits, which would otherwise cover this.
+            className="mr-5 shrink-0 rounded-md px-1 text-xs text-muted-foreground hover:bg-muted focus-visible:bg-muted"
             onClick={(event) => event.stopPropagation()}
           />
         }

@@ -18,6 +18,7 @@ import {
   FolderTransferIcon,
   PencilIcon,
   Trash2Icon,
+  ShareIcon,
 } from "@/components/ui/icons"
 import { OverflowTooltip } from "@/components/ui/overflow-tooltip"
 import { intl } from "@/i18n/intl"
@@ -222,6 +223,7 @@ export const FolderRow = memo(function FolderRow({
             <DropdownMenuGroup>
               {actions?.onShare && (
                 <DropdownMenuItem onClick={() => actions.onShare?.(folder.id)}>
+                  <ShareIcon />
                   {intl.formatMessage({
                     id: "share_open_button",
                     defaultMessage: "Share",
