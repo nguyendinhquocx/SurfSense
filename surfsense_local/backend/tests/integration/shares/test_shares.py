@@ -114,9 +114,17 @@ async def test_sources_of_two_workspaces_cannot_share_a_link(world: World) -> No
     assert reply.status_code == 422
 
 
-@pytest.mark.parametrize("auth_kind", ["chatgpt", "claude_plan"])
-async def test_a_subscription_never_answers_visitors(
-    world: World, auth_kind: str
+@pytest.mark.parametrize(
+    ("auth_kind", "signed_in", "accepted"),
+    [
+        ("chatgpt", True, True),
+        ("chatgpt", False, False),
+        ("claude_plan", False, True),
+        ("elevenlabs", False, False),
+    ],
+)
+async def test_a_link_answers_with_any_connection_that_writes_text(
+    world: World, auth_kind: str, signed_in: bool, accepted: bool
 ) -> None:
     with create_session_factory(world.engine)() as session:
         connection = ProviderConnection(
@@ -124,6 +132,7 @@ async def test_a_subscription_never_answers_visitors(
             provider="openai_compatible",
             base_url="http://127.0.0.1:1",
             auth_kind=auth_kind,
+            oauth_ciphertext=b"tokens" if signed_in else None,
         )
         session.add(connection)
         session.commit()
@@ -140,8 +149,8 @@ async def test_a_subscription_never_answers_visitors(
     )
     offered = (await world.owner.get("/shares/models")).json()
 
-    assert reply.status_code == 422
-    assert auth_kind not in [row["connection_label"] for row in offered]
+    assert reply.status_code == (201 if accepted else 422)
+    assert (auth_kind in [row["connection_label"] for row in offered]) is accepted
     assert "Guest key" in [row["connection_label"] for row in offered]
 
 

@@ -1736,7 +1736,7 @@
   "share_model_label": "Model",
   "share_model_name_label": "Model name",
   "share_model_unavailable_status": "Model unavailable",
-  "share_models_empty": "Add an API-key connection in Text gen settings first.",
+  "share_models_empty": "Add a model connection in Text gen settings first.",
   "share_more_options_button": "Options",
   "share_name_label": "Name",
   "share_not_ready_status": "Not ready",

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from api.config import get_settings
 from modules.egress.service import EgressDeniedError
+from modules.llm.connections.serves import served_by
 from modules.llm.model_type import ModelType
 from modules.llm.models import ProviderConnection, SelectedModel
 from modules.llm.resolution import (
@@ -17,19 +18,25 @@ from modules.shares.schemas import ScopeWrite, ShareDetail, ShareRead
 from modules.shares.scope import resolved_scope, stored_scope
 from shared.secrets import UnreadableSecretError, decrypt
 
-# A visitor's questions are paid with a key the owner added for that. A
-# subscription the owner signed in with is for the owner alone.
-GUEST_AUTH_KIND = "api_key"
-
 MODEL_UNAVAILABLE = (ModelResolutionError, EgressDeniedError, UnreadableSecretError)
+
+
+def answers_visitors(connection: ProviderConnection) -> bool:
+    """Any connection that writes text, a signed-in subscription included.
+
+    The owner picks which one pays for each link.
+    """
+    if connection.auth_kind == "chatgpt" and connection.oauth_ciphertext is None:
+        return False
+    return ModelType.TEXT_GEN in served_by(connection.auth_kind)
 
 
 def guest_connection(session: Session, connection_id: int | None) -> ProviderConnection:
     connection = (
         session.get(ProviderConnection, connection_id) if connection_id else None
     )
-    if connection is None or connection.auth_kind != GUEST_AUTH_KIND:
-        raise ModelResolutionError("this link's connection is not an API key one")
+    if connection is None or not answers_visitors(connection):
+        raise ModelResolutionError("this link's connection cannot write text now")
     return connection
 
 

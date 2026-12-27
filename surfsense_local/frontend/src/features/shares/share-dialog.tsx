@@ -449,7 +449,7 @@ export function ShareDialog({
                       {intl.formatMessage({
                         id: "share_models_empty",
                         defaultMessage:
-                          "Add an API-key connection in Text gen settings first.",
+                          "Add a model connection in Text gen settings first.",
                       })}{" "}
                       <Button
                         type="button"

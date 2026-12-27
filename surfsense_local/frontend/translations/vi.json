@@ -2297,7 +2297,7 @@
   "share_instructions_label": "Hướng dẫn trả lời",
   "share_model_label": "Model",
   "share_name_label": "Tên",
-  "share_models_empty": "Hãy thêm kết nối API key trong Cài đặt tạo văn bản.",
+  "share_models_empty": "Thêm một kết nối model trong phần cài đặt Tạo văn bản trước.",
   "share_open_models_button": "Mở Cài đặt tạo văn bản",
   "share_password_label": "Mật khẩu (4–128 ký tự)",
   "share_password_enabled_label": "Mật khẩu",

@@ -29,7 +29,7 @@ from modules.shares.schemas import (
 from modules.shares.scope import resolved_scope, sort_turns, store_scope, workspace_of
 from modules.shares.secrets import new_token, password_hash, token_hash
 from modules.shares.service import (
-    GUEST_AUTH_KIND,
+    answers_visitors,
     guest_connection,
     share_detail,
     share_read,
@@ -64,7 +64,7 @@ def _require_guest_connection(session: Session, connection_id: int) -> None:
     except ModelResolutionError as error:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "choose a connection that uses an API key",
+            "choose a connection that can write text",
         ) from error
 
 
@@ -78,10 +78,9 @@ def _guest_connections(session: Session) -> list[tuple[int, str]]:
     return [
         (connection.id, connection.label)
         for connection in session.scalars(
-            select(ProviderConnection)
-            .where(ProviderConnection.auth_kind == GUEST_AUTH_KIND)
-            .order_by(ProviderConnection.label)
+            select(ProviderConnection).order_by(ProviderConnection.label)
         )
+        if answers_visitors(connection)
     ]
 
 
