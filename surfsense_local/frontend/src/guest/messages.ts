@@ -22,6 +22,10 @@ const messages = defineMessages({
     defaultMessage: "Too many attempts. Try again later.",
   },
   sources: { id: "guest_sources_title", defaultMessage: "Sources" },
+  newConversation: {
+    id: "guest_new_conversation_button",
+    defaultMessage: "New conversation",
+  },
   noSources: {
     id: "guest_no_sources_body",
     defaultMessage: "No sources are ready yet.",

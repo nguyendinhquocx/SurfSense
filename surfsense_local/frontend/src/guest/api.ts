@@ -14,6 +14,7 @@ export type Turn = {
   citations: Citation[]
   ending: null | "error" | "stopped"
   created_at: string
+  conversation: string
 }
 export type Share = {
   name: string
@@ -83,12 +84,12 @@ export function guestApi(token: string) {
       ).json() as Promise<Passage>,
     file: (id: number, signal: AbortSignal) =>
       request(`/documents/${id}/original`, { signal }),
-    ask: (text: string, signal: AbortSignal) =>
+    ask: (text: string, signal: AbortSignal, conversation?: string) =>
       request("/turns", {
         method: "POST",
         signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify(conversation ? { text, conversation } : { text }),
       }),
   }
 }

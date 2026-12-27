@@ -48,6 +48,18 @@ describe("guest link", () => {
       (fetcher.mock.calls[0][1].headers as Headers).get("X-Share-Token")
     ).toBe("secret")
   })
+  it("sends a conversation only when continuing one", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response())
+    vi.stubGlobal("fetch", fetcher)
+    const api = guestApi("secret")
+    await api.ask("First", new AbortController().signal)
+    await api.ask("Next", new AbortController().signal, "conversation_1")
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ text: "First" })
+    expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({
+      text: "Next",
+      conversation: "conversation_1",
+    })
+  })
   it("parses SSE frames across chunks", async () => {
     const bytes = new TextEncoder().encode(
       'data: {"type":"delta","text":"ok"}\n\ndata: [DONE]\n\n'
@@ -131,6 +143,54 @@ describe("guest link", () => {
       expect(screen.getByText(/no sources|chưa có nguồn/i)).toBeTruthy()
     }
   )
+  it("switches between conversations and starts an empty one", async () => {
+    const turns = [
+      {
+        id: 1,
+        conversation: "first_123",
+        question: "First question",
+        answer: "First answer",
+        citations: [],
+        ending: null,
+        created_at: "2026-01-01",
+      },
+      {
+        id: 2,
+        conversation: "second_12",
+        question: "Second question",
+        answer: "Second answer",
+        citations: [],
+        ending: null,
+        created_at: "2026-01-02",
+      },
+    ]
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockImplementation((path: string) =>
+          Promise.resolve(
+            path.endsWith("/share")
+              ? json(share)
+              : path.endsWith("/sources")
+                ? json([])
+                : json(turns)
+          )
+        )
+    )
+    render(<App />)
+    expect(await screen.findByText("Second answer")).toBeTruthy()
+    expect(screen.queryByText("First answer")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "First question" }))
+    expect(screen.getByText("First answer")).toBeTruthy()
+    expect(screen.queryByText("Second answer")).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /new conversation|cuộc trò chuyện mới/i,
+      })
+    )
+    expect(screen.queryByText("First answer")).toBeNull()
+  })
   it("streams answer and opens citation", async () => {
     const citation = {
       source_id: 1,

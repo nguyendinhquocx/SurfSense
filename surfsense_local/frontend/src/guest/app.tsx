@@ -108,6 +108,20 @@ export function App() {
   const [pending, setPending] = useState(false)
   const [sources, setSources] = useState<Source[]>([])
   const [turns, setTurns] = useState<Turn[]>([])
+  const [currentConversation, setCurrentConversation] = useState<string | null>(
+    null
+  )
+  const conversations = useMemo(() => {
+    const groups = new Map<string, Turn[]>()
+    for (const turn of turns) {
+      const id = turn.conversation ?? ""
+      const group = groups.get(id) ?? []
+      group.push(turn)
+      groups.delete(id)
+      groups.set(id, group)
+    }
+    return [...groups.entries()].reverse()
+  }, [turns])
   const [sourceOpen, setSourceOpen] = useState(false)
   const [panel, setPanel] = useState<{ turn: number; chunk: number } | null>(
     null
@@ -141,6 +155,9 @@ export function App() {
       const [a, b] = await Promise.all([api.sources(), api.turns()])
       setSources(a)
       setTurns(b)
+      setCurrentConversation(
+        b.length ? (b[b.length - 1].conversation ?? "") : null
+      )
       setPhase("ready")
     } catch (err) {
       if (err instanceof GuestError && err.code === "link_unavailable")
@@ -217,10 +234,15 @@ export function App() {
     let completed = false
     let failed = false
     try {
-      const response = await api.ask(question, abort.signal)
+      const response = await api.ask(
+        question,
+        abort.signal,
+        currentConversation || undefined
+      )
       await readStream(response, (frame) => {
         if (frame.type === "accepted") {
           turnId = frame.turn_id as number
+          setCurrentConversation(String(frame.conversation ?? ""))
           setText("")
           setTurns((prev) => [
             ...prev,
@@ -231,6 +253,7 @@ export function App() {
               citations: [],
               ending: null,
               created_at: frame.created_at as string,
+              conversation: String(frame.conversation ?? ""),
             },
           ])
         }
@@ -366,6 +389,25 @@ export function App() {
           className={sourceOpen ? "sources open" : "sources"}
           aria-label={t("sources")}
         >
+          <Button
+            variant="bare"
+            static
+            disabled={pending}
+            onClick={() => setCurrentConversation(null)}
+          >
+            {t("newConversation")}
+          </Button>
+          {conversations.map(([id, group]) => (
+            <Button
+              variant="bare"
+              static
+              key={id}
+              disabled={pending}
+              onClick={() => setCurrentConversation(id)}
+            >
+              {group[0].question}
+            </Button>
+          ))}
           <div className="panel-head">
             <h2>{t("sources")}</h2>
             <Button
@@ -416,20 +458,26 @@ export function App() {
         </aside>
         <main className="chat">
           <div className="conversation" ref={conversation}>
-            {turns.map((turn) => (
-              <article key={turn.id}>
-                <p className="question">{turn.question}</p>
-                <Answer
-                  turn={turn}
-                  open={(chunk, element) => {
-                    trigger.current = element
-                    setPassage(null)
-                    setError("")
-                    setPanel({ turn: turn.id, chunk })
-                  }}
-                />
-              </article>
-            ))}
+            {turns
+              .filter(
+                (turn) =>
+                  currentConversation !== null &&
+                  (turn.conversation ?? "") === currentConversation
+              )
+              .map((turn) => (
+                <article key={turn.id}>
+                  <p className="question">{turn.question}</p>
+                  <Answer
+                    turn={turn}
+                    open={(chunk, element) => {
+                      trigger.current = element
+                      setPassage(null)
+                      setError("")
+                      setPanel({ turn: turn.id, chunk })
+                    }}
+                  />
+                </article>
+              ))}
             {pending && <p role="status">{t("answering")}</p>}
           </div>
           <form className="composer" onSubmit={ask}>

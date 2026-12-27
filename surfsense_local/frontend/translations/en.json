@@ -464,6 +464,7 @@
   "guest_retry_button": "Try again",
   "guest_send_button": "Send",
   "guest_sources_title": "Sources",
+  "guest_new_conversation_button": "New conversation",
   "guest_unavailable_title": "This link is no longer available.",
   "guest_unlock_button": "Continue",
   "guest_view_button": "View PDF",
