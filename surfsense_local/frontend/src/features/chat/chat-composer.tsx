@@ -155,7 +155,9 @@ function SourceCount({
   return (
     <span
       className={cn(
-        "px-1.5 py-1 text-[11px] font-normal text-muted-foreground tabular-nums select-none",
+        "px-1.5 py-1 text-[11px] font-normal whitespace-nowrap text-muted-foreground tabular-nums select-none",
+        // The narrowest phones have no room for it beside the send button.
+        "max-[360px]:hidden",
         className
       )}
     >
@@ -386,13 +388,15 @@ export function ChatComposer({
           {...reveal}
           className={cn(
             "mt-1 flex min-h-7 items-center justify-between gap-3 px-2",
+            // A phone gives the disclaimer its own line, under the controls.
+            "max-[800px]:flex-col-reverse max-[800px]:items-stretch max-[800px]:gap-0.5",
             reveal.className
           )}
         >
           {/* Keeps its line and leaves the mode and the model name what is
           left, never less than 13rem, so a long translation truncates the
           name before wrapping. */}
-          <p className="max-w-[calc(100%-13rem)] shrink-0 text-left text-[11px] text-muted-foreground select-none">
+          <p className="max-w-[calc(100%-13rem)] shrink-0 text-left text-[11px] text-muted-foreground select-none max-[800px]:max-w-none max-[800px]:text-center">
             {limitNotice ? (
               <span role="status">{limitNotice}</span>
             ) : !model || providerAvailable ? (
@@ -409,7 +413,7 @@ export function ChatComposer({
               })
             )}
           </p>
-          <div className="flex min-w-0 items-center gap-1">
+          <div className="flex min-w-0 items-center justify-end gap-1">
             {model && threadMode !== null ? (
               <ModePicker
                 model={model}
