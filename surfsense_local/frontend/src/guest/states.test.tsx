@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import {
   cleanup,
   fireEvent,
@@ -59,6 +67,10 @@ function mockApi(allow: boolean, onPost?: () => Response | Promise<Response>) {
     return Promise.resolve(json([turn]))
   })
 }
+// The markdown chunk is lazy and slow to transform the first time.
+beforeAll(async () => {
+  await import("./answer")
+}, 60_000)
 beforeEach(() => {
   sessionStorage.clear()
   history.replaceState(null, "", "/s#test")
@@ -179,6 +191,30 @@ describe("guest states and controls", () => {
     fireEvent.keyDown(document.body, { key: "a" })
     expect(document.activeElement).toBe(input)
   })
+  it("closes the mobile drawer when a conversation is picked", async () => {
+    vi.stubGlobal("innerWidth", 375)
+    vi.stubGlobal("fetch", mockApi(false))
+    render(<App />)
+    const toggle = await screen.findByRole("button", {
+      name: /sources \(1\)|nguồn \(1\)/i,
+    })
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole("button", { name: "Question" }))
+    await waitFor(() =>
+      expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    )
+  })
+  it("keeps typing in the composer while a passage is open beside it", async () => {
+    vi.stubGlobal("fetch", mockApi(false))
+    render(<App />)
+    const chip = await screen.findByRole("button", {
+      name: /cited chunk 2|trích dẫn.*2/i,
+    })
+    fireEvent.click(chip)
+    await screen.findByText("Passage")
+    fireEvent.keyDown(document.activeElement!, { key: "a" })
+    expect(document.activeElement).toBe(screen.getByRole("textbox"))
+  })
   it("submits Enter but not Shift+Enter", async () => {
     const fetcher = mockApi(false)
     vi.stubGlobal("fetch", fetcher)
@@ -205,7 +241,9 @@ describe("guest states and controls", () => {
     trigger.focus()
     fireEvent.click(trigger)
     await screen.findByText("Passage")
-    fireEvent.click(screen.getByRole("dialog").querySelector("button")!)
+    fireEvent.click(
+      screen.getByRole("button", { name: /close citation|đóng trích dẫn/i })
+    )
     await waitFor(() => expect(document.activeElement).toBe(trigger))
   })
 })

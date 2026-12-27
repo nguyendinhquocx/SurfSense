@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -34,7 +35,20 @@ import { Button } from "@/components/ui/button"
 import { DetailPanel } from "@/components/ui/detail-panel"
 import { ResizeHandle } from "@/components/ui/resize-handle"
 import { useTypeAnywhere } from "@/hooks/use-type-anywhere"
-import { DownloadIcon, File02Icon, Pdf01Icon } from "@/components/ui/icons"
+import {
+  ArrowUp02Icon,
+  DownloadIcon,
+  File02Icon,
+  Pdf01Icon,
+  XIcon,
+} from "@/components/ui/icons"
+import { OverflowTooltip } from "@/components/ui/overflow-tooltip"
+import {
+  ComposerBox,
+  ComposerColumn,
+  ComposerControls,
+  ComposerText,
+} from "@/features/chat/composer-surface"
 import { t } from "./messages"
 
 type Api = ReturnType<typeof guestApi>
@@ -47,6 +61,16 @@ function errorText(error: unknown) {
   if (code === "busy") return t("busy")
   if (code === "model_unavailable" || code === "invalid") return t("model")
   return t("failure")
+}
+// Below this the side columns become layers over the chat.
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => window.innerWidth <= 800)
+  useEffect(() => {
+    const resize = () => setNarrow(window.innerWidth <= 800)
+    window.addEventListener("resize", resize)
+    return () => window.removeEventListener("resize", resize)
+  }, [])
+  return narrow
 }
 function Pdf({
   api,
@@ -103,6 +127,13 @@ export function App() {
     }
     return [...groups.entries()].reverse()
   }, [turns])
+  const visibleTurns = turns.filter(
+    (turn) =>
+      currentConversation !== null &&
+      (turn.conversation ?? "") === currentConversation
+  )
+  // As the owner's chat: centred until the conversation has something.
+  const placement = visibleTurns.length === 0 && !pending ? "center" : "bottom"
   const [sourceOpen, setSourceOpen] = useState(false)
   const [panel, setPanel] = useState<{ turn: number; chunk: number } | null>(
     null
@@ -120,39 +151,40 @@ export function App() {
   const trigger = useRef<HTMLElement | null>(null)
   const sourceTrigger = useRef<HTMLButtonElement>(null)
   const controller = useRef<AbortController | null>(null)
-  const historyKey = useRef(`guest-${Math.random().toString(36).slice(2)}`)
+  const narrow = useNarrow()
+  const drawer = useRef<HTMLElement>(null)
+  const detail = useRef<HTMLDivElement>(null)
+  const historyKey = useId()
   const pushLayer = (layer: "drawer" | "detail") => {
     if (window.innerWidth <= 800)
       history.pushState(
-        { ...history.state, guestLayer: layer, guestKey: historyKey.current },
+        { ...history.state, guestLayer: layer, guestKey: historyKey },
         ""
       )
   }
-  const closeDrawer = () => {
+  const closeDrawer = useCallback(() => {
     if (
-      history.state?.guestKey === historyKey.current &&
+      history.state?.guestKey === historyKey &&
       history.state?.guestLayer === "drawer"
     )
       history.back()
     setSourceOpen(false)
     requestAnimationFrame(() => sourceTrigger.current?.focus())
-  }
-  const closePanel = () => {
+  }, [historyKey])
+  const closePanel = useCallback(() => {
     if (
-      history.state?.guestKey === historyKey.current &&
+      history.state?.guestKey === historyKey &&
       history.state?.guestLayer === "detail"
     )
       history.back()
     setPanel(null)
     setFile(null)
     requestAnimationFrame(() => trigger.current?.focus())
-  }
+  }, [historyKey])
   useEffect(() => {
     const pop = (event: PopStateEvent) => {
       const layer =
-        event.state?.guestKey === historyKey.current
-          ? event.state.guestLayer
-          : null
+        event.state?.guestKey === historyKey ? event.state.guestLayer : null
       if (layer !== "detail") {
         setPanel(null)
         setFile(null)
@@ -161,7 +193,7 @@ export function App() {
     }
     window.addEventListener("popstate", pop)
     return () => window.removeEventListener("popstate", pop)
-  }, [])
+  }, [historyKey])
   const fail = (err: unknown) => {
     if (err instanceof GuestError && err.code === "link_unavailable")
       setPhase("unavailable")
@@ -197,10 +229,23 @@ export function App() {
   }, [load])
   const [pdfActions, setPdfActions] = useState<HTMLElement | null>(null)
   const conversation = useRef<HTMLDivElement>(null)
+  const toLatest = useCallback(() => {
+    requestAnimationFrame(() => {
+      const box = conversation.current
+      if (box) box.scrollTop = box.scrollHeight
+    })
+  }, [])
+  useEffect(toLatest, [toLatest, turns, currentConversation, phase])
   useEffect(() => {
-    const box = conversation.current
-    if (box) box.scrollTop = box.scrollHeight
-  }, [turns, phase])
+    if (sourceOpen) drawer.current?.focus()
+  }, [sourceOpen])
+  useEffect(() => {
+    if (panel || file) detail.current?.focus({ preventScroll: true })
+  }, [panel, file])
+  function showConversation(id: string | null) {
+    setCurrentConversation(id)
+    if (sourceOpen) closeDrawer()
+  }
   useEffect(() => {
     if (!api || !panel) return
     const c = new AbortController()
@@ -214,14 +259,18 @@ export function App() {
   }, [api, panel])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      // A dialog over the panel takes its own Escape.
+      const inDialog =
+        e.target instanceof Element &&
+        e.target.closest('[data-slot="dialog-content"]')
+      if (e.key === "Escape" && !inDialog) {
         if (panel || file) closePanel()
         else if (sourceOpen) closeDrawer()
       }
     }
     window.addEventListener("keydown", key)
     return () => window.removeEventListener("keydown", key)
-  }, [panel, file, sourceOpen])
+  }, [panel, file, sourceOpen, closeDrawer, closePanel])
   async function unlock(e: React.FormEvent) {
     e.preventDefault()
     if (!api || pending) return
@@ -369,8 +418,10 @@ export function App() {
           className="grid w-full max-w-xs gap-3 text-left"
           onSubmit={unlock}
         >
-          <h1>{share?.name}</h1>
-          <label htmlFor="password">{t("password")}</label>
+          <h1 className="text-lg font-semibold">{share?.name}</h1>
+          <label className="text-sm font-medium" htmlFor="password">
+            {t("password")}
+          </label>
           <input
             id="password"
             className="rounded-xl border bg-card px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -379,8 +430,7 @@ export function App() {
             onChange={(e) => setPassword(e.target.value)}
           />
           <Button
-            variant="bare"
-            static
+            variant="default"
             type="submit"
             disabled={pending || !password}
           >
@@ -390,6 +440,7 @@ export function App() {
         </form>
       </main>
     )
+  const widest = Math.max(280, Math.min(800, window.innerWidth - 640))
   return (
     <div className="flex h-dvh min-w-0 flex-col bg-app-shell p-2">
       <header className="flex min-w-0 items-center gap-2 px-2 py-1 min-[801px]:hidden">
@@ -414,7 +465,9 @@ export function App() {
       </header>
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-clip rounded-[16px] border bg-background shadow-sm">
         {sourceOpen && (
-          <button
+          <Button
+            variant="bare"
+            static
             type="button"
             aria-label={t("close")}
             className="absolute inset-0 z-20 bg-black/30 min-[801px]:hidden"
@@ -422,7 +475,11 @@ export function App() {
           />
         )}
         <aside
-          className={`flex w-[280px] shrink-0 flex-col gap-1 overflow-y-auto border-r bg-background p-3 max-[800px]:absolute max-[800px]:inset-y-0 max-[800px]:left-0 max-[800px]:z-30 max-[800px]:w-[min(320px,85vw)] max-[800px]:shadow-lg ${sourceOpen ? "max-[800px]:flex" : "max-[800px]:hidden"}`}
+          ref={drawer}
+          tabIndex={-1}
+          role={narrow && sourceOpen ? "dialog" : undefined}
+          aria-modal={narrow && sourceOpen ? true : undefined}
+          className={`flex w-[280px] shrink-0 flex-col gap-1 overflow-y-auto border-r bg-background p-3 outline-none max-[800px]:absolute max-[800px]:inset-y-0 max-[800px]:left-0 max-[800px]:z-30 max-[800px]:w-[min(320px,85vw)] max-[800px]:shadow-lg ${sourceOpen ? "max-[800px]:flex" : "max-[800px]:hidden"}`}
           aria-label={t("sources")}
         >
           <div className="mb-3 flex min-w-0 items-center gap-2 px-2 py-2">
@@ -433,42 +490,44 @@ export function App() {
             >
               {share?.name}
             </span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="ml-auto shrink-0 min-[801px]:hidden"
+              aria-label={t("close")}
+              onClick={closeDrawer}
+            >
+              <XIcon />
+            </Button>
           </div>
           <Button
-            variant="bare"
-            static
+            variant="ghost"
             className="w-full justify-start rounded-lg text-sm"
             disabled={pending}
-            onClick={() => setCurrentConversation(null)}
+            onClick={() => showConversation(null)}
           >
             {t("newConversation")}
           </Button>
           {conversations.map(([id, group]) => (
             <Button
-              variant="bare"
-              static
+              variant="ghost"
               key={id}
-              className="w-full justify-start overflow-hidden rounded-lg text-left text-sm"
-              title={group[0].question}
+              className={`w-full justify-start overflow-hidden rounded-lg text-left text-sm ${currentConversation === id ? "bg-muted" : ""}`}
+              aria-current={currentConversation === id ? "true" : undefined}
               disabled={pending}
-              onClick={() => setCurrentConversation(id)}
+              onClick={() => showConversation(id)}
             >
-              <span className="truncate">{group[0].question}</span>
+              <OverflowTooltip
+                label={group[0].question}
+                side="right"
+                focusOwner="button"
+                render={<span className="truncate">{group[0].question}</span>}
+              />
             </Button>
           ))}
-          <div className="mt-5 flex items-center justify-between px-2">
-            <h2 className="text-sm font-medium text-muted-foreground">
-              {t("sources")}
-            </h2>
-            <Button
-              variant="bare"
-              static
-              className="min-[801px]:hidden"
-              onClick={closeDrawer}
-            >
-              {t("close")}
-            </Button>
-          </div>
+          <h2 className="mt-5 px-2 text-sm font-medium text-muted-foreground">
+            {t("sources")}
+          </h2>
           {sources.length === 0 ? (
             <p>{t("noSources")}</p>
           ) : (
@@ -483,10 +542,11 @@ export function App() {
                   className="group/source flex h-9 min-w-0 items-center rounded-lg focus-within:bg-muted hover:bg-muted"
                 >
                   {previewable ? (
-                    <button
+                    <Button
+                      variant="bare"
+                      static
                       type="button"
                       className="flex min-w-0 flex-1 items-center gap-2 px-2 text-left text-sm"
-                      title={s.title}
                       aria-label={`${t("view")}: ${s.title}`}
                       onClick={(e) => {
                         trigger.current = e.currentTarget
@@ -496,15 +556,23 @@ export function App() {
                       }}
                     >
                       <Icon className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 truncate">{s.title}</span>
-                    </button>
+                      <OverflowTooltip
+                        label={s.title}
+                        focusOwner="button"
+                        render={
+                          <span className="min-w-0 truncate">{s.title}</span>
+                        }
+                      />
+                    </Button>
                   ) : (
-                    <div
-                      className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm"
-                      title={s.title}
-                    >
+                    <div className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm">
                       <Icon className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 truncate">{s.title}</span>
+                      <OverflowTooltip
+                        label={s.title}
+                        render={
+                          <span className="min-w-0 truncate">{s.title}</span>
+                        }
+                      />
                     </div>
                   )}
                   {share?.allow_download && (
@@ -529,40 +597,35 @@ export function App() {
             className="min-h-0 flex-1 overflow-y-auto py-4"
             ref={conversation}
           >
-            {turns
-              .filter(
-                (turn) =>
-                  currentConversation !== null &&
-                  (turn.conversation ?? "") === currentConversation
-              )
-              .map((turn) => (
-                <article
-                  key={turn.id}
-                  className="mx-auto w-full max-w-2xl min-w-0 px-6 max-[800px]:px-4"
-                >
-                  <div className="flex justify-end py-3">
-                    <p className="max-w-[78%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm leading-6 whitespace-pre-wrap text-primary-foreground">
-                      {turn.question}
-                    </p>
-                  </div>
-                  <div className="min-w-0 py-4">
-                    <Suspense fallback={null}>
-                      <Answer
-                        turn={turn}
-                        streaming={pending && turn.id === turns.at(-1)?.id}
-                        open={(chunk, element) => {
-                          trigger.current = element
-                          if (!panel && !file) pushLayer("detail")
-                          setFile(null)
-                          setPassage(null)
-                          setError("")
-                          setPanel({ turn: turn.id, chunk })
-                        }}
-                      />
-                    </Suspense>
-                  </div>
-                </article>
-              ))}
+            {visibleTurns.map((turn) => (
+              <article
+                key={turn.id}
+                className="mx-auto w-full max-w-2xl min-w-0 px-6 max-[800px]:px-4"
+              >
+                <div className="flex justify-end py-3">
+                  <p className="max-w-[78%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm leading-6 whitespace-pre-wrap text-primary-foreground">
+                    {turn.question}
+                  </p>
+                </div>
+                <div className="min-w-0 py-4">
+                  <Suspense fallback={null}>
+                    <Answer
+                      turn={turn}
+                      onRender={toLatest}
+                      streaming={pending && turn.id === turns.at(-1)?.id}
+                      open={(chunk, element) => {
+                        trigger.current = element
+                        if (!panel && !file) pushLayer("detail")
+                        setFile(null)
+                        setPassage(null)
+                        setError("")
+                        setPanel({ turn: turn.id, chunk })
+                      }}
+                    />
+                  </Suspense>
+                </div>
+              </article>
+            ))}
             {pending && (
               <p
                 role="status"
@@ -572,54 +635,58 @@ export function App() {
               </p>
             )}
           </div>
-          <form
-            className="relative mx-auto mb-4 flex w-[calc(100%-2rem)] max-w-2xl items-end rounded-2xl border bg-card p-1.5 shadow-sm"
-            onSubmit={ask}
-          >
-            <textarea
-              ref={textarea}
-              className="min-h-14 min-w-0 flex-1 resize-none bg-transparent px-3 py-3 text-sm outline-none"
-              aria-label={t("ask")}
-              placeholder={t("ask")}
-              maxLength={4000}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (
-                  e.key === "Enter" &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing
-                ) {
-                  e.preventDefault()
-                  e.currentTarget.form?.requestSubmit()
-                }
-              }}
-            />
-            <Button
-              variant="default"
-              size="sm"
-              type="submit"
-              disabled={pending || !text.trim()}
-            >
-              {t("send")}
-            </Button>
+          <ComposerColumn className="mb-4 w-[calc(100%-2rem)]">
             {error && (
-              <p
-                role="alert"
-                className="absolute bottom-full left-2 mb-2 text-sm text-destructive"
-              >
+              <p role="alert" className="mb-2 px-2 text-sm text-destructive">
                 {error}
               </p>
             )}
-          </form>
+            <ComposerBox placement={placement} render={<form onSubmit={ask} />}>
+              <ComposerText
+                ref={textarea}
+                placement={placement}
+                aria-label={t("ask")}
+                placeholder={t("ask")}
+                maxLength={4000}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault()
+                    e.currentTarget.form?.requestSubmit()
+                  }
+                }}
+              />
+              <ComposerControls
+                className={placement === "center" ? "justify-end" : "shrink-0"}
+              >
+                <Button
+                  size="icon-lg"
+                  className="rounded-xl"
+                  type="submit"
+                  aria-label={t("send")}
+                  disabled={pending || !text.trim()}
+                >
+                  <ArrowUp02Icon />
+                </Button>
+              </ComposerControls>
+            </ComposerBox>
+          </ComposerColumn>
+          {visibleTurns.length === 0 && !pending && (
+            <div className="flex-1" aria-hidden="true" />
+          )}
         </main>
         {(panel || file) && (
           <>
             <ResizeHandle
               side="end"
-              value={panelWidth}
+              value={Math.min(panelWidth, widest)}
               min={280}
-              max={Math.max(280, Math.min(800, window.innerWidth - 560))}
+              max={widest}
               label={t("resizePanel")}
               controls="guest-detail"
               onValueChange={setPanelWidth}
@@ -629,10 +696,15 @@ export function App() {
             />
             <div
               id="guest-detail"
-              role="dialog"
+              ref={detail}
+              tabIndex={-1}
+              role={narrow ? "dialog" : "region"}
+              aria-modal={narrow ? true : undefined}
               aria-label={file?.title ?? t("citation")}
-              className="h-full min-w-0 shrink-0 max-[800px]:fixed max-[800px]:inset-0 max-[800px]:z-40 max-[800px]:h-dvh max-[800px]:w-full!"
-              style={{ width: `min(${panelWidth}px, calc(100% - 520px))` }}
+              className="h-full min-w-0 shrink-0 outline-none max-[800px]:fixed max-[800px]:inset-0 max-[800px]:z-40 max-[800px]:h-dvh max-[800px]:w-full!"
+              style={{
+                width: `min(${panelWidth}px, max(280px, calc(100% - 640px)))`,
+              }}
             >
               {file && api ? (
                 <DetailPanel

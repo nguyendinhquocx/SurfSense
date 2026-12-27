@@ -1,4 +1,8 @@
-import type { ComponentPropsWithoutRef, ComponentType } from "react"
+import {
+  useEffect,
+  type ComponentPropsWithoutRef,
+  type ComponentType,
+} from "react"
 import { Streamdown, type Components, type ExtraProps } from "streamdown"
 
 import {
@@ -25,11 +29,15 @@ export default function Answer({
   turn,
   streaming,
   open,
+  onRender,
 }: {
   turn: Turn
   streaming: boolean
   open: (id: number, trigger: HTMLElement) => void
+  /** Lazy, so the page learns when the text has taken its height. */
+  onRender: () => void
 }) {
+  useEffect(onRender, [onRender, turn.answer])
   return (
     <div className="w-full min-w-0 text-sm leading-7 wrap-anywhere">
       <CitationProvider

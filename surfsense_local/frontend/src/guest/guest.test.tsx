@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import {
   cleanup,
   fireEvent,
@@ -23,6 +31,10 @@ const share = {
   unlocked: true,
   allow_download: false,
 }
+// The markdown chunk is lazy and slow to transform the first time.
+beforeAll(async () => {
+  await import("./answer")
+}, 60_000)
 beforeEach(() => {
   sessionStorage.clear()
   history.replaceState(null, "", "/s#secret")
@@ -179,9 +191,7 @@ describe("guest link", () => {
         )
     )
     render(<App />)
-    expect(
-      await screen.findByText("Second answer", {}, { timeout: 5000 })
-    ).toBeTruthy()
+    expect(await screen.findByText("Second answer")).toBeTruthy()
     expect(screen.queryByText("First answer")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "First question" }))
     expect(screen.getByText("First answer")).toBeTruthy()
@@ -219,9 +229,7 @@ describe("guest link", () => {
         )
     )
     render(<App />)
-    expect(
-      await screen.findByRole("heading", { name: "Heading" }, { timeout: 5000 })
-    ).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Heading" })).toBeTruthy()
     expect(screen.getByText("Bold").getAttribute("data-streamdown")).toBe(
       "strong"
     )

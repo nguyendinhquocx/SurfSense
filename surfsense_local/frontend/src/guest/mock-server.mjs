@@ -4,26 +4,30 @@ import { readFile } from "node:fs/promises"
 import { extname, join, resolve } from "node:path"
 
 const root = resolve("dist-guest")
+const longTitle =
+  "Tai_lieu_chia_se_ve_quy_trinh_va_chinh_sach_cua_noi_bo_phien_ban_chinh_thuc_cap_nhat_thang_mot_2026.pdf"
 const citation = {
   source_id: 1,
   chunk_id: 7,
   document_id: 1,
   start_line: 1,
   end_line: 2,
-  title: "Tài liệu giới thiệu.pdf",
+  title: longTitle,
 }
 const source = {
   id: 1,
-  title: "Tài liệu giới thiệu.pdf",
+  title: longTitle,
   mime_type: "application/pdf",
 }
 const turn = {
   id: 1,
   question: "Tài liệu này nói về điều gì?",
-  answer: "Tài liệu giới thiệu những điểm chính. [citation:7]",
+  answer:
+    "## Những điểm chính\n\nTài liệu giới thiệu **chính sách và quy trình** dành cho nhân viên. [citation:7]\n\n### Nội dung\n\n- Mục tiêu của chương trình\n- Điều kiện tham gia và cách thực hiện\n- Thời hạn và trách nhiệm của các bên\n\n| Hạng mục | Nội dung |\n| --- | --- |\n| Thời hạn | Theo quy định hiện hành |\n| Đối tượng | Nhân viên đủ điều kiện |\n\nBạn có thể mở đoạn trích để đọc thêm thông tin chi tiết.",
   citations: [citation],
   ending: null,
   created_at: "2026-12-27T00:00:00Z",
+  conversation: "fixture_1",
 }
 const send = (res, status, data) => {
   res.writeHead(status, { "content-type": "application/json" })
@@ -68,9 +72,33 @@ http
           allow_download: state !== "no-download",
         })
       if (route === "/unlock") return send(res, 401, { code: "wrong_password" })
-      if (route === "/sources") return send(res, 200, [source])
+      if (route === "/sources")
+        return send(res, 200, [
+          source,
+          {
+            id: 2,
+            title: "Bang_tong_hop_" + "chi_tieu_".repeat(9) + "2026.docx",
+            mime_type: null,
+          },
+        ])
       if (route === "/turns" && req.method === "GET")
-        return send(res, 200, state === "citation" ? [turn] : [])
+        return send(
+          res,
+          200,
+          state === "citation"
+            ? [turn]
+            : state === "conversations"
+              ? [
+                  turn,
+                  {
+                    ...turn,
+                    id: 2,
+                    question: "Các điều kiện tham gia là gì?",
+                    conversation: "fixture_2",
+                  },
+                ]
+              : []
+        )
       if (route === "/turns" && req.method === "POST") {
         if (state === "quota")
           return send(res, 429, { code: "quota_exhausted" })
@@ -81,7 +109,7 @@ http
           "cache-control": "no-store",
         })
         res.write(
-          `data: ${JSON.stringify({ type: "accepted", turn_id: 2, created_at: turn.created_at })}\n\n`
+          `data: ${JSON.stringify({ type: "accepted", turn_id: 2, created_at: turn.created_at, conversation: "fixture_2" })}\n\n`
         )
         if (state === "answering") return
         for (const frame of [
@@ -92,7 +120,7 @@ http
           res.write(`data: ${JSON.stringify(frame)}\n\n`)
         return res.end("data: [DONE]\n\n")
       }
-      if (route === "/turns/1/citations/7")
+      if (/^\/turns\/[12]\/citations\/7$/.test(route))
         return send(res, 200, {
           id: 1,
           title: source.title,
@@ -101,7 +129,11 @@ http
           chunks: [
             {
               id: 7,
-              content: "Đây là đoạn trích từ tài liệu chia sẻ.",
+              content:
+                "## Điều kiện áp dụng\n\nĐây là đoạn trích từ **tài liệu chia sẻ**, xem thêm [trang chính thức](https://example.com/chinh-sach).\n\n" +
+                "Người tham gia cần đáp ứng đầy đủ điều kiện và nộp hồ sơ đúng hạn theo quy định hiện hành của đơn vị. ".repeat(
+                  12
+                ),
               position: 0,
               start_line: 1,
               end_line: 2,
@@ -136,7 +168,12 @@ http
           ".svg": "image/svg+xml",
           ".woff2": "font/woff2",
         }[extname(file)] || "application/octet-stream"
-      res.writeHead(200, { "content-type": type })
+      res.writeHead(200, {
+        "content-type": type,
+        // The guest door's own policy (docker/surfsense/caddy/guest.caddy).
+        "content-security-policy":
+          "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      })
       res.end(content)
     } catch {
       res.writeHead(404)

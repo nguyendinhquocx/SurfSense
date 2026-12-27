@@ -13,7 +13,11 @@ function guestMessagesOnly(): Plugin {
       if (!/translations\/vi\.json$/.test(id)) return
       const kept = Object.entries(
         JSON.parse(code) as Record<string, string>
-      ).filter(([key]) => /^(guest|file_viewers)_/.test(key))
+      ).filter(([key]) =>
+        /^(guest_|file_viewers_|chat_citation_panel_|chat_inline_citation_|external_links_)/.test(
+          key
+        )
+      )
       return JSON.stringify(Object.fromEntries(kept))
     },
   }
