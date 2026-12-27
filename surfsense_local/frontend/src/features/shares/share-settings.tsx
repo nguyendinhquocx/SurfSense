@@ -188,6 +188,11 @@ export function ShareSettings({
                     limit: link.daily_limit,
                   }
                 )}
+                {link.hide_sources &&
+                  ` · ${intl.formatMessage({
+                    id: "share_sources_hidden_status",
+                    defaultMessage: "Sources hidden",
+                  })}`}
               </p>
               {!link.model_available && (
                 <p>

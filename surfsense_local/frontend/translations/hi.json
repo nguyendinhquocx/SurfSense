@@ -2314,5 +2314,11 @@
   "share_guests_back_button": "All guests",
   "share_questions_status": "{count} questions",
   "guest_new_conversation_button": "New conversation",
-  "guest_resize_panel_aria": "Resize detail panel"
+  "guest_resize_panel_aria": "Resize detail panel",
+  "guest_ask_hidden_placeholder": "Ask a question",
+  "guest_conversations_title": "Conversations",
+  "guest_excerpt_title": "Passage",
+  "share_hide_sources_body": "No source list, file names or downloads. Cited passages still open.",
+  "share_hide_sources_label": "Hide sources",
+  "share_sources_hidden_status": "Sources hidden"
 }

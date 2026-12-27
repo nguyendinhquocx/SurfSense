@@ -453,7 +453,11 @@ export function App() {
           static
           ref={sourceTrigger}
           className="shrink-0"
-          aria-label={`${t("sources")} (${sources.length})`}
+          aria-label={
+            share?.hide_sources
+              ? t("conversations")
+              : `${t("sources")} (${sources.length})`
+          }
           onClick={() => {
             if (sourceOpen) closeDrawer()
             else {
@@ -530,71 +534,79 @@ export function App() {
               />
             </Button>
           ))}
-          <h2 className="mt-5 px-2 text-sm font-medium text-muted-foreground">
-            {t("sources")}
-          </h2>
-          {sources.length === 0 ? (
-            <p>{t("noSources")}</p>
-          ) : (
-            sources.map((s) => {
-              const previewable =
-                share?.allow_download && s.mime_type === "application/pdf"
-              const Icon =
-                s.mime_type === "application/pdf" ? Pdf01Icon : File02Icon
-              return (
-                <div
-                  key={s.id}
-                  className="group/source flex h-9 min-w-0 items-center rounded-lg focus-within:bg-muted hover:bg-muted"
-                >
-                  {previewable ? (
-                    <Button
-                      variant="bare"
-                      static
-                      type="button"
-                      className="flex min-w-0 flex-1 items-center gap-2 px-2 text-left text-sm"
-                      aria-label={`${t("view")}: ${s.title}`}
-                      onClick={(e) => {
-                        trigger.current = e.currentTarget
-                        if (!panel && !file) pushLayer("detail")
-                        setPanel(null)
-                        setFile(s)
-                      }}
+          {!share?.hide_sources && (
+            <>
+              <h2 className="mt-5 px-2 text-sm font-medium text-muted-foreground">
+                {t("sources")}
+              </h2>
+              {sources.length === 0 ? (
+                <p>{t("noSources")}</p>
+              ) : (
+                sources.map((s) => {
+                  const previewable =
+                    share?.allow_download && s.mime_type === "application/pdf"
+                  const Icon =
+                    s.mime_type === "application/pdf" ? Pdf01Icon : File02Icon
+                  return (
+                    <div
+                      key={s.id}
+                      className="group/source flex h-9 min-w-0 items-center rounded-lg focus-within:bg-muted hover:bg-muted"
                     >
-                      <Icon className="size-4 shrink-0 text-muted-foreground" />
-                      <OverflowTooltip
-                        label={s.title}
-                        focusOwner="button"
-                        render={
-                          <span className="min-w-0 truncate">{s.title}</span>
-                        }
-                      />
-                    </Button>
-                  ) : (
-                    <div className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm">
-                      <Icon className="size-4 shrink-0 text-muted-foreground" />
-                      <OverflowTooltip
-                        label={s.title}
-                        render={
-                          <span className="min-w-0 truncate">{s.title}</span>
-                        }
-                      />
+                      {previewable ? (
+                        <Button
+                          variant="bare"
+                          static
+                          type="button"
+                          className="flex min-w-0 flex-1 items-center gap-2 px-2 text-left text-sm"
+                          aria-label={`${t("view")}: ${s.title}`}
+                          onClick={(e) => {
+                            trigger.current = e.currentTarget
+                            if (!panel && !file) pushLayer("detail")
+                            setPanel(null)
+                            setFile(s)
+                          }}
+                        >
+                          <Icon className="size-4 shrink-0 text-muted-foreground" />
+                          <OverflowTooltip
+                            label={s.title}
+                            focusOwner="button"
+                            render={
+                              <span className="min-w-0 truncate">
+                                {s.title}
+                              </span>
+                            }
+                          />
+                        </Button>
+                      ) : (
+                        <div className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm">
+                          <Icon className="size-4 shrink-0 text-muted-foreground" />
+                          <OverflowTooltip
+                            label={s.title}
+                            render={
+                              <span className="min-w-0 truncate">
+                                {s.title}
+                              </span>
+                            }
+                          />
+                        </div>
+                      )}
+                      {share?.allow_download && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="shrink-0 opacity-0 group-hover/source:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                          aria-label={`${t("download")}: ${s.title}`}
+                          title={t("download")}
+                          onClick={() => void download(s)}
+                        >
+                          <DownloadIcon />
+                        </Button>
+                      )}
                     </div>
-                  )}
-                  {share?.allow_download && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="shrink-0 opacity-0 group-hover/source:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-                      aria-label={`${t("download")}: ${s.title}`}
-                      title={t("download")}
-                      onClick={() => void download(s)}
-                    >
-                      <DownloadIcon />
-                    </Button>
-                  )}
-                </div>
-              )
-            })
+                  )
+                })
+              )}
+            </>
           )}
         </aside>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -650,8 +662,8 @@ export function App() {
               <ComposerText
                 ref={textarea}
                 placement={placement}
-                aria-label={t("ask")}
-                placeholder={t("ask")}
+                aria-label={t(share?.hide_sources ? "askHidden" : "ask")}
+                placeholder={t(share?.hide_sources ? "askHidden" : "ask")}
                 maxLength={4000}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -726,7 +738,11 @@ export function App() {
                 <Suspense fallback={<p>{t("loading")}</p>}>
                   <CitationPanelView
                     chunkId={panel.chunk}
-                    data={passage ?? undefined}
+                    data={
+                      passage && share?.hide_sources
+                        ? { ...passage, title: t("excerpt") }
+                        : (passage ?? undefined)
+                    }
                     isLoading={!passage && !error}
                     error={error || undefined}
                     onClose={closePanel}

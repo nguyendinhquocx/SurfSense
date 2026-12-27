@@ -23,6 +23,7 @@ export type Share = {
   password_required: boolean
   unlocked: boolean
   allow_download: boolean
+  hide_sources: boolean
 }
 export type Passage = DocumentByChunk
 

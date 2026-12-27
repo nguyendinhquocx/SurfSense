@@ -2314,5 +2314,11 @@
   "share_more_options_button": "Tuỳ chọn",
   "share_guest_number_title": "Khách {number}",
   "share_guests_back_button": "Danh sách khách",
-  "share_questions_status": "{count} câu hỏi"
+  "share_questions_status": "{count} câu hỏi",
+  "guest_ask_hidden_placeholder": "Nhập câu hỏi",
+  "guest_conversations_title": "Cuộc trò chuyện",
+  "guest_excerpt_title": "Đoạn trích",
+  "share_hide_sources_body": "Không hiện danh sách, tên file, không cho tải. Đoạn được trích vẫn mở được.",
+  "share_hide_sources_label": "Ẩn nguồn",
+  "share_sources_hidden_status": "Ẩn nguồn"
 }

@@ -14,6 +14,7 @@ export type ShareRead = {
   enabled: boolean
   expires_at: string | null
   allow_download: boolean
+  hide_sources: boolean
   has_password: boolean
   daily_limit: number
   used_today: number
@@ -35,6 +36,7 @@ export type ShareInput = {
   password: string | null
   expires_at: string | null
   allow_download: boolean
+  hide_sources: boolean
   daily_limit: number
   instructions: string
 }

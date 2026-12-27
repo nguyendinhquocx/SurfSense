@@ -30,6 +30,15 @@ const messages = defineMessages({
     id: "guest_no_sources_body",
     defaultMessage: "No sources are ready yet.",
   },
+  askHidden: {
+    id: "guest_ask_hidden_placeholder",
+    defaultMessage: "Ask a question",
+  },
+  excerpt: { id: "guest_excerpt_title", defaultMessage: "Passage" },
+  conversations: {
+    id: "guest_conversations_title",
+    defaultMessage: "Conversations",
+  },
   ask: {
     id: "guest_ask_placeholder",
     defaultMessage: "Ask about these sources",

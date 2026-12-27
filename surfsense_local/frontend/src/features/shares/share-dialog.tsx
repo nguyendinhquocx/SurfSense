@@ -40,6 +40,7 @@ type Draft = {
   password: string
   expiry: string
   download: boolean
+  hide: boolean
   limit: string
   instructions: string
 }
@@ -90,6 +91,7 @@ function blank(target?: Target, index?: SourceIndex): Draft {
     password: "",
     expiry: "",
     download: false,
+    hide: false,
     limit: "50",
     instructions: "",
   }
@@ -112,6 +114,7 @@ function fromDetail(d: ShareDetail): Draft {
     password: "",
     expiry,
     download: d.allow_download,
+    hide: d.hide_sources,
     limit: String(d.daily_limit),
     instructions: d.instructions,
   }
@@ -274,7 +277,9 @@ export function ShareDialog({
         connection_id: Number(draft.connection),
         model_name: draft.model.trim(),
         expires_at: draft.expiry ? new Date(draft.expiry).toISOString() : null,
-        allow_download: draft.download,
+        // A file carries its own name, so hidden sources are not handed out.
+        allow_download: draft.download && !draft.hide,
+        hide_sources: draft.hide,
         daily_limit: Number(draft.limit),
         instructions: draft.instructions,
       }
@@ -327,6 +332,10 @@ export function ShareDialog({
   const downloadLabel = intl.formatMessage({
     id: "share_allow_download_label",
     defaultMessage: "Allow file downloads",
+  })
+  const hideLabel = intl.formatMessage({
+    id: "share_hide_sources_label",
+    defaultMessage: "Hide sources",
   })
   const nameLabel = intl.formatMessage({
     id: "share_name_label",
@@ -539,6 +548,23 @@ export function ShareDialog({
                   {more && (
                     <div className="space-y-4">
                       <label className="flex items-center justify-between gap-3">
+                        <span className="min-w-0">
+                          {hideLabel}
+                          <span className="block text-xs text-muted-foreground">
+                            {intl.formatMessage({
+                              id: "share_hide_sources_body",
+                              defaultMessage:
+                                "No source list, file names or downloads. Cited passages still open.",
+                            })}
+                          </span>
+                        </span>
+                        <Switch
+                          aria-label={hideLabel}
+                          checked={draft.hide}
+                          onCheckedChange={(checked) => set("hide", checked)}
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-3">
                         <span>{passwordLabel}</span>
                         <Switch
                           aria-label={passwordLabel}
@@ -578,7 +604,8 @@ export function ShareDialog({
                         <span>{downloadLabel}</span>
                         <Switch
                           aria-label={downloadLabel}
-                          checked={draft.download}
+                          checked={draft.download && !draft.hide}
+                          disabled={draft.hide}
                           onCheckedChange={(checked) =>
                             set("download", checked)
                           }

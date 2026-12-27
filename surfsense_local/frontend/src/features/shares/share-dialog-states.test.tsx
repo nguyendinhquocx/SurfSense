@@ -64,7 +64,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it("opens model settings when no API-key connection exists", async () => {
+it("opens model settings when no model connection exists", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => Response.json([]))
@@ -80,7 +80,7 @@ it("opens model settings when no API-key connection exists", async () => {
   )
   expect(
     await screen.findByText(
-      "Add an API-key connection in Text gen settings first."
+      "Add a model connection in Text gen settings first."
     )
   ).toBeTruthy()
   await userEvent.click(
