@@ -47,6 +47,7 @@ class ShareLink(Base):
     enabled: Mapped[bool] = mapped_column(server_default=true())
     allow_download: Mapped[bool] = mapped_column(server_default="0")
     daily_limit: Mapped[int]
+    guest_count: Mapped[int] = mapped_column(server_default="0")
     instructions: Mapped[str] = mapped_column(server_default="")
     # The day in Vietnam `used_count` counts, so a new day starts from nothing.
     used_on: Mapped[str | None]

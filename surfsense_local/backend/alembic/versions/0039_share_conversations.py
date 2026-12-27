@@ -15,6 +15,11 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # The highest guest number the link has handed out, never reused.
+    op.add_column(
+        "share_links",
+        sa.Column("guest_count", sa.Integer, nullable=False, server_default="0"),
+    )
     op.add_column(
         "share_turns",
         sa.Column("conversation", sa.String(32), nullable=False, server_default=""),
@@ -36,9 +41,19 @@ def upgrade() -> None:
         )
         """
     )
+    op.execute(
+        """
+        UPDATE share_links SET guest_count = (
+            SELECT coalesce(max(visitor_number), 0) FROM share_turns
+            WHERE share_turns.share_id = share_links.id
+        )
+        """
+    )
 
 
 def downgrade() -> None:
+    with op.batch_alter_table("share_links") as batch:
+        batch.drop_column("guest_count")
     with op.batch_alter_table("share_turns") as batch:
         batch.drop_column("visitor_number")
         batch.drop_column("conversation")

@@ -796,13 +796,14 @@ async def test_erasing_a_guest_renames_nobody(world: World) -> None:
     await ask(first, share, "one")
     await ask(second, share, "two")
     with create_session_factory(world.engine)() as session:
-        session.delete(session.scalars(select(ShareTurn).order_by(ShareTurn.id)).first())
+        # The first and the latest guest both lose every turn.
+        for turn in session.scalars(select(ShareTurn)):
+            session.delete(turn)
         session.commit()
 
     await ask(world.visitor(), share, "three")
 
     turns = (await world.owner.get(f"/shares/{share['id']}/turns")).json()["turns"]
     assert [(turn["question"], turn["visitor_number"]) for turn in turns] == [
-        ("three", 3),
-        ("two", 2),
+        ("three", 3)
     ]

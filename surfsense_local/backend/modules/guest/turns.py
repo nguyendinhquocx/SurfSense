@@ -139,7 +139,7 @@ def prepare(
         share_id=share.id,
         visitor_hash=visitor,
         conversation=conversation,
-        visitor_number=_guest_number(session, share.id, visitor),
+        visitor_number=_guest_number(session, share, visitor),
         question=question,
         citations=_snapshots(session, share, grounding.citations, hits),
         source_count=0,
@@ -231,16 +231,22 @@ def latest_turns(
     return list(newest)[::-1]
 
 
-def _guest_number(session: Session, share_id: int, visitor: str) -> int:
+def _guest_number(session: Session, share: ShareLink, visitor: str) -> int:
     """This visitor's number on the link; the next one if they are new."""
-    of_link = select(ShareTurn.visitor_number).where(ShareTurn.share_id == share_id)
-    mine = session.scalar(of_link.where(ShareTurn.visitor_hash == visitor).limit(1))
+    mine = session.scalar(
+        select(ShareTurn.visitor_number)
+        .where(ShareTurn.share_id == share.id, ShareTurn.visitor_hash == visitor)
+        .limit(1)
+    )
     if mine is not None:
         return mine
-    highest = session.scalar(
-        select(func.max(ShareTurn.visitor_number)).where(ShareTurn.share_id == share_id)
+    # Counted on the link: erasing a guest's turns must not free their number.
+    return session.scalar(
+        update(ShareLink)
+        .where(ShareLink.id == share.id)
+        .values(guest_count=ShareLink.guest_count + 1)
+        .returning(ShareLink.guest_count)
     )
-    return (highest or 0) + 1
 
 
 def _take_question(session: Session, share: ShareLink) -> str:
