@@ -50,6 +50,7 @@ it("starts empty and creates a dynamic folder scope with an excluded child", asy
       onOpenModels={() => {}}
     />
   )
+  expect((await screen.findByText("File")).getAttribute("title")).toBe("File")
   expect(
     (await screen.findByRole("checkbox", { name: "Folder" })).getAttribute(
       "aria-checked"

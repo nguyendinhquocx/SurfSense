@@ -1,4 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox"
+import { File02Icon, Folder01Icon } from "@/components/ui/icons"
 import { intl } from "@/i18n/intl"
 import {
   isDocumentIncluded,
@@ -44,7 +45,7 @@ export function ShareScopePicker({
           return (
             <div key={`f${id}`}>
               <label
-                className="flex min-h-9 items-center gap-2"
+                className="flex min-h-9 min-w-0 items-center gap-2"
                 style={{ paddingInlineStart: depth * 16 }}
               >
                 <Checkbox
@@ -65,7 +66,14 @@ export function ShareScopePicker({
                     )
                   }
                 />
-                <span id={`share-folder-${id}`}>{folder.name}</span>
+                <Folder01Icon className="size-4 shrink-0 text-muted-foreground" />
+                <span
+                  id={`share-folder-${id}`}
+                  title={folder.name}
+                  className="min-w-0 truncate"
+                >
+                  {folder.name}
+                </span>
               </label>
               {rows(id, depth + 1)}
             </div>
@@ -74,7 +82,7 @@ export function ShareScopePicker({
         {(index.childDocuments.get(parent) ?? []).map((doc) => (
           <label
             key={`d${doc.id}`}
-            className="flex min-h-9 items-center gap-2"
+            className="flex min-h-9 min-w-0 items-center gap-2"
             style={{ paddingInlineStart: depth * 16 }}
           >
             <Checkbox
@@ -91,10 +99,17 @@ export function ShareScopePicker({
                 )
               }
             />
-            <span id={`share-document-${doc.id}`}>{doc.title}</span>
+            <File02Icon className="size-4 shrink-0 text-muted-foreground" />
+            <span
+              id={`share-document-${doc.id}`}
+              title={doc.title}
+              className="min-w-0 truncate"
+            >
+              {doc.title}
+            </span>
             {/* Shown all the same: a ticked folder shares it once ready. */}
             {doc.status !== "ready" && (
-              <span className="text-xs text-muted-foreground">
+              <span className="shrink-0 text-xs text-muted-foreground">
                 {intl.formatMessage({
                   id: "share_not_ready_status",
                   defaultMessage: "Not ready",
@@ -117,9 +132,11 @@ export function ShareScopePicker({
   ].filter((x) => !x).length
   return (
     <div>
-      <div className="max-h-52 overflow-y-auto">{rows(TOP, 0)}</div>
+      <div className="max-h-52 min-w-0 overflow-x-hidden overflow-y-auto">
+        {rows(TOP, 0)}
+      </div>
       {selected.length > 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm break-all text-muted-foreground">
           {selected.join(", ")} ·{" "}
           {intl.formatMessage({
             id: "share_dynamic_folder_body",
