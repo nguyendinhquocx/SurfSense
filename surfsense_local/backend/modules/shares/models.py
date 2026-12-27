@@ -46,6 +46,8 @@ class ShareLink(Base):
     expires_at: Mapped[datetime | None]
     enabled: Mapped[bool] = mapped_column(server_default=true())
     allow_download: Mapped[bool] = mapped_column(server_default="0")
+    # Answer from the sources without showing which they are.
+    hide_sources: Mapped[bool] = mapped_column(server_default="0")
     daily_limit: Mapped[int]
     guest_count: Mapped[int] = mapped_column(server_default="0")
     instructions: Mapped[str] = mapped_column(server_default="")

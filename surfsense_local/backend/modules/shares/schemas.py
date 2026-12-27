@@ -40,6 +40,7 @@ class ShareCreate(BaseModel):
     password: Password | None = None
     expires_at: datetime | None = None
     allow_download: bool = False
+    hide_sources: bool = False
     daily_limit: DailyLimit = 50
     instructions: Instructions = ""
 
@@ -56,6 +57,7 @@ class ShareUpdate(BaseModel):
     password: Password | None = None
     expires_at: datetime | None = None
     allow_download: bool | None = None
+    hide_sources: bool | None = None
     daily_limit: DailyLimit | None = None
     instructions: Instructions | None = None
     enabled: bool | None = None
@@ -69,6 +71,7 @@ class ShareRead(BaseModel):
     enabled: bool
     expires_at: str | None
     allow_download: bool
+    hide_sources: bool
     has_password: bool
     daily_limit: int
     used_today: int

@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 
 from modules.guest import router as guest_router
 from modules.guest import turns as guest_turns
+from modules.guest.turns import cited_only
 from modules.llm.models import ProviderConnection
 from modules.settings.models import InstructionsSettings
 from modules.shares.models import ShareLink, ShareTurn
@@ -48,6 +49,7 @@ async def test_a_visitor_asks_and_reads_only_the_links_sources(world: World) -> 
         "password_required": False,
         "unlocked": True,
         "allow_download": False,
+        "hide_sources": False,
     }
     sources = await visitor.get("/api/guest/sources", headers=token_of(share))
     assert [row["title"] for row in sources.json()] == ["handbook.txt"]
@@ -112,6 +114,82 @@ async def test_nothing_outside_the_link_is_readable(world: World) -> None:
         assert (reply.status_code, reply.json()) == (404, {"code": "not_found"}), path
 
 
+async def test_a_hidden_source_link_answers_without_naming_anything(
+    world: World,
+) -> None:
+    share = await world.share(allow_download=True, hide_sources=True)
+    visitor = world.visitor()
+    headers = token_of(share)
+
+    info = (await visitor.get("/api/guest/share", headers=headers)).json()
+    sources = await visitor.get("/api/guest/sources", headers=headers)
+    original = await visitor.get(
+        f"/api/guest/documents/{world.public_id}/original", headers=headers
+    )
+    events = await ask(visitor, share)
+
+    assert info["hide_sources"] is True and info["allow_download"] is False
+    assert sources.json() == []
+    assert original.status_code == 404
+    assert [(item["title"], item["document_id"]) for item in events[-2]["items"]] == [
+        ("", 0)
+    ]
+    prompts = world.model.prompts()
+    assert "handbook.txt" not in prompts
+    assert "Document 1" in prompts and "must not see them" in prompts
+    await _reads_no_name(visitor, share)
+
+
+async def test_hiding_sources_later_covers_the_replies_already_given(
+    world: World,
+) -> None:
+    share = await world.share()
+    visitor = world.visitor()
+    await ask(visitor, share)
+
+    changed = await world.owner.patch(
+        f"/shares/{share['id']}", json={"hide_sources": True}
+    )
+
+    assert changed.json()["hide_sources"] is True
+    await _reads_no_name(visitor, share)
+
+
+async def _reads_no_name(visitor: AsyncClient, share: dict) -> None:
+    headers = token_of(share)
+    turn = (await visitor.get("/api/guest/turns", headers=headers)).json()[0]
+    cited = turn["citations"][0]
+    assert cited["title"] == "" and cited["document_id"] == 0
+    passage = (
+        await visitor.get(
+            f"/api/guest/turns/{turn['id']}/citations/{cited['chunk_id']}",
+            headers=headers,
+        )
+    ).json()
+    assert passage["title"] == "" and passage["id"] == 0
+    assert [row["id"] for row in passage["chunks"]] == [cited["chunk_id"]]
+    assert (passage["total_chunks"], passage["chunk_start_index"]) == (1, 0)
+    assert "handbook.txt" not in json.dumps([turn, passage])
+
+
+def test_a_hidden_source_passage_drops_its_neighbours() -> None:
+    passage = {
+        "id": 7,
+        "title": "plan.pdf",
+        "chunks": [{"id": 1}, {"id": 2}, {"id": 3}],
+        "total_chunks": 150,
+        "chunk_start_index": 40,
+    }
+
+    assert cited_only(passage, 2) == {
+        "id": 0,
+        "title": "",
+        "chunks": [{"id": 2}],
+        "total_chunks": 1,
+        "chunk_start_index": 0,
+    }
+
+
 async def test_download_is_off_unless_the_link_allows_it(world: World) -> None:
     share = await world.share()
 
@@ -162,6 +240,7 @@ async def test_a_password_link_opens_only_after_unlocking(world: World) -> None:
         "password_required": True,
         "unlocked": False,
         "allow_download": False,
+        "hide_sources": False,
     }
     for request in (
         visitor.get("/api/guest/sources", headers=token_of(share)),

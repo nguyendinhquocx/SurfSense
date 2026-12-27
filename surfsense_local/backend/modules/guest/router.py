@@ -20,6 +20,7 @@ from modules.guest import auth
 from modules.guest.errors import GuestError, not_found
 from modules.guest.turns import (
     Reply,
+    cited_only,
     embed_question,
     has_questions_left,
     latest_turns,
@@ -102,6 +103,12 @@ class GuestShare(BaseModel):
     password_required: bool
     unlocked: bool
     allow_download: bool
+    hide_sources: bool
+
+
+def _downloadable(share: ShareLink) -> bool:
+    """A file carries its own name, so a hidden source is never handed out."""
+    return share.allow_download and not share.hide_sources
 
 
 @router.get("/share", response_model=GuestShare)
@@ -112,7 +119,8 @@ def read_share(request: Request, share: LinkDep, visitor: VisitorDep) -> GuestSh
         name=share.name if unlocked else "",
         password_required=share.password_hash is not None,
         unlocked=unlocked,
-        allow_download=unlocked and share.allow_download,
+        allow_download=unlocked and _downloadable(share),
+        hide_sources=unlocked and share.hide_sources,
     )
 
 
@@ -157,6 +165,8 @@ class GuestSource(BaseModel):
 
 @router.get("/sources", response_model=list[GuestSource])
 def list_sources(share: OpenLinkDep, session: SessionDep) -> list[GuestSource]:
+    if share.hide_sources:
+        return []
     ids = resolved_scope(session, share).ids
     documents = session.scalars(
         select(Document).where(Document.id.in_(ids)).order_by(Document.title)
@@ -196,7 +206,9 @@ def list_turns(
             question=turn.question,
             answer=turn.answer,
             citations=[
-                public_citation(entry) for entry in turn.citations if entry["used"]
+                public_citation(entry, share.hide_sources)
+                for entry in turn.citations
+                if entry["used"]
             ],
             ending=turn.ending,
             created_at=iso(turn.created_at),
@@ -221,7 +233,8 @@ def read_citation(
         raise not_found()
     for entry in turn.citations:
         if entry["chunk_id"] == chunk_id and entry["used"]:
-            return entry["passage"]
+            passage = entry["passage"]
+            return cited_only(passage, chunk_id) if share.hide_sources else passage
     raise not_found()
 
 
@@ -229,7 +242,7 @@ def read_citation(
 def read_original(
     document_id: int, share: OpenLinkDep, session: SessionDep
 ) -> FileResponse:
-    if not share.allow_download:
+    if not _downloadable(share):
         raise not_found()
     if document_id not in resolved_scope(session, share).ids:
         raise not_found()

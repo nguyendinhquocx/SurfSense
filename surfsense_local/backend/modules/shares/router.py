@@ -136,6 +136,7 @@ def create_share(payload: ShareCreate, session: SessionDep) -> ShareDetail:
         password_hash=password_hash(payload.password) if payload.password else None,
         expires_at=payload.expires_at,
         allow_download=payload.allow_download,
+        hide_sources=payload.hide_sources,
         daily_limit=payload.daily_limit,
         instructions=payload.instructions,
     )
@@ -171,6 +172,7 @@ def update_share(
         "name",
         "model_name",
         "allow_download",
+        "hide_sources",
         "daily_limit",
         "instructions",
         "enabled",

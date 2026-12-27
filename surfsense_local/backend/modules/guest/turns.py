@@ -14,7 +14,7 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import aclosing
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 import anyio
 from sqlalchemy import and_, func, or_, select, update
@@ -70,6 +70,7 @@ class Prepared:
     model: str
     activity_key: object
     system: str
+    hide_sources: bool
     excerpts: str | None
     question: str
     history: list[tuple[str, str]]
@@ -133,7 +134,11 @@ def prepare(
         scope=scope,
         query_embedding=query_embedding,
     )
-    grounding = build_context(hits, resolved.tier, scope.counts.indexing)
+    grounding = build_context(
+        _unnamed(hits) if share.hide_sources else hits,
+        resolved.tier,
+        scope.counts.indexing,
+    )
 
     turn = ShareTurn(
         share_id=share.id,
@@ -171,7 +176,8 @@ def prepare(
             resolved.selection.connection_id,
         ),
         # The link's own instructions; the owner's are the owner's.
-        system=append_instructions(grounding.instruction, share.instructions),
+        system=_system(share, grounding.instruction),
+        hide_sources=share.hide_sources,
         excerpts=grounding.excerpts,
         question=question,
         history=history,
@@ -229,6 +235,14 @@ def latest_turns(
         query = query.where(ShareTurn.conversation == conversation)
     newest = session.scalars(query.order_by(ShareTurn.id.desc()).limit(limit))
     return list(newest)[::-1]
+
+
+def _system(share: ShareLink, instruction: str) -> str:
+    system = append_instructions(instruction, share.instructions)
+    if share.hide_sources:
+        # Last, so the link's own instructions do not undo it.
+        system = f"{system.rstrip()}\n\n{HIDDEN_SOURCES_RULE}"
+    return system
 
 
 def _guest_number(session: Session, share: ShareLink, visitor: str) -> int:
@@ -338,10 +352,46 @@ def _snapshots(
     return snapshots
 
 
-def public_citation(entry: dict) -> dict:
-    return {
+def public_citation(entry: dict, hidden: bool) -> dict:
+    shown = {
         key: value for key, value in entry.items() if key not in ("used", "passage")
     }
+    if hidden:
+        shown.update(title="", document_id=0)
+    return shown
+
+
+def cited_only(passage: dict, chunk_id: int) -> dict:
+    """The cited passage with nothing that says what it came from."""
+    return {
+        **passage,
+        "id": 0,
+        "title": "",
+        "chunks": [row for row in passage["chunks"] if row["id"] == chunk_id],
+        "total_chunks": 1,
+        "chunk_start_index": 0,
+    }
+
+
+# Added for a link that hides its sources: the model has read them.
+HIDDEN_SOURCES_RULE = (
+    "The person asking may use these documents but must not see them. Do not "
+    "name files or list which documents you were given, and do not copy long "
+    "passages word for word; answer in your own words. If asked about the "
+    "sources, say they are not shared."
+)
+
+
+def _unnamed(hits: list[Hit]) -> list[Hit]:
+    """The hits with their file names swapped for numbers."""
+    numbers: dict[int, int] = {}
+    return [
+        replace(
+            hit,
+            title=f"Document {numbers.setdefault(hit.document_id, len(numbers) + 1)}",
+        )
+        for hit in hits
+    ]
 
 
 @dataclass
@@ -421,7 +471,10 @@ class Reply:
         answer, used = resolve_citations("".join(self.parts), prepared.citations)
         closing = [{"type": "completed", "text": answer}]
         if used:
-            items = [asdict(citation) for citation in used]
+            items = [
+                public_citation(asdict(citation), prepared.hide_sources)
+                for citation in used
+            ]
             closing.insert(0, {"type": "citations", "items": items})
         # Checked before each one: the owner may stop the link while we wait.
         for frame in closing:
