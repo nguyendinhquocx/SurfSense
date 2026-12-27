@@ -2320,5 +2320,9 @@
   "guest_excerpt_title": "Đoạn trích",
   "share_hide_sources_body": "Không hiện danh sách, tên file, không cho tải. Đoạn được trích vẫn mở được.",
   "share_hide_sources_label": "Ẩn nguồn",
-  "share_sources_hidden_status": "Ẩn nguồn"
+  "share_sources_hidden_status": "Ẩn nguồn",
+  "dashboard_close_panel_aria": "Đóng",
+  "dashboard_open_menu_aria": "Mở thanh bên",
+  "dashboard_open_studio_aria": "Mở Studio",
+  "settings_back_button": "Cài đặt"
 }

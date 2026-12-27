@@ -2320,5 +2320,9 @@
   "guest_excerpt_title": "Passage",
   "share_hide_sources_body": "No source list, file names or downloads. Cited passages still open.",
   "share_hide_sources_label": "Hide sources",
-  "share_sources_hidden_status": "Sources hidden"
+  "share_sources_hidden_status": "Sources hidden",
+  "dashboard_close_panel_aria": "Close",
+  "dashboard_open_menu_aria": "Open sidebar",
+  "dashboard_open_studio_aria": "Open Studio",
+  "settings_back_button": "Settings"
 }

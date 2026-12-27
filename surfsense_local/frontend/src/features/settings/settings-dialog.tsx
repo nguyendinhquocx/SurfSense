@@ -29,6 +29,7 @@ import {
   AiImageEditIcon,
   AudioWaveformIcon,
   BugIcon,
+  ChevronLeftIcon,
   Chat01Icon,
   ComputerEthernetIcon,
   HardDriveIcon,
@@ -68,6 +69,8 @@ import { ReportIssueSettings } from "@/features/feedback/report-issue-settings"
 import { ResourceSettings } from "@/features/resources/resource-settings"
 import { ShareSettings } from "@/features/shares/share-settings"
 import { SearchServerSetting } from "@/features/sources/web/search-server-setting"
+import { useBackDismiss } from "@/hooks/use-back-dismiss"
+import { useNarrow } from "@/hooks/use-narrow"
 import { intl } from "@/i18n/intl"
 import { cn } from "@/lib/utils"
 
@@ -435,6 +438,16 @@ export function SettingsDialog({
   const [instructionsDirty, setInstructionsDirty] = useState(false)
   const [instructionsSaving, setInstructionsSaving] = useState(false)
   const [instructionsResetKey, setInstructionsResetKey] = useState(0)
+  // A phone shows the list of sections or one section, never both. Opened
+  // for a particular section, it starts on that one.
+  const narrow = useNarrow()
+  const [listing, setListing] = useState(false)
+  const [wasOpen, setWasOpen] = useState(false)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setListing(section === "general")
+  }
+  const onList = narrow && listing
   const overflowBeforeOpen = useRef<DocumentOverflowX | null>(null)
   const overflowLockOpen = useRef(open)
   const [pendingAction, setPendingAction] =
@@ -486,6 +499,8 @@ export function SettingsDialog({
     }
     onSectionChange(nextSection)
   }
+  useBackDismiss(narrow && open, () => requestOpenChange(false))
+  useBackDismiss(narrow && open && !listing, () => setListing(true))
   const discardAndContinue = () => {
     if (instructionsSaving) return
     const action = pendingAction
@@ -510,7 +525,14 @@ export function SettingsDialog({
         }
       }}
     >
-      <DialogContent className="h-192 max-h-[calc(100vh-2rem)] min-h-0 w-5xl gap-0 overflow-hidden rounded-2xl p-0 shadow-xl select-none sm:max-w-[calc(100%-2rem)]">
+      <DialogContent
+        className={cn(
+          "min-h-0 gap-0 overflow-hidden p-0 shadow-xl select-none",
+          narrow
+            ? "h-dvh max-h-dvh w-screen max-w-none rounded-none sm:max-w-none"
+            : "h-192 max-h-[calc(100vh-2rem)] w-5xl rounded-2xl sm:max-w-[calc(100%-2rem)]"
+        )}
+      >
         <DialogHeader className="sr-only">
           <DialogTitle>
             {intl.formatMessage({
@@ -526,15 +548,29 @@ export function SettingsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid h-full min-h-0 grid-cols-[auto_minmax(0,1fr)]">
-          <aside className="min-h-0 w-14 overflow-y-auto overscroll-contain border-r bg-sidebar p-1 text-sidebar-foreground sm:w-50 sm:p-3">
+        <div
+          className={cn(
+            "grid h-full min-h-0",
+            narrow
+              ? "grid-cols-[minmax(0,1fr)]"
+              : "grid-cols-[auto_minmax(0,1fr)]"
+          )}
+        >
+          <aside
+            hidden={narrow && !listing}
+            className={cn(
+              "min-h-0 overflow-y-auto overscroll-contain bg-sidebar text-sidebar-foreground",
+              narrow ? "w-full p-3" : "w-14 border-r p-1 sm:w-50 sm:p-3"
+            )}
+          >
             {(Object.keys(GROUP_LABELS) as SettingsNavItem["group"][]).map(
               (group, index) => (
                 <div key={group} className={cn(index > 0 && "mt-3")}>
                   <p
                     id={`settings-nav-${group}`}
                     className={cn(
-                      "sr-only px-2 pb-1.5 text-xs font-medium text-muted-foreground sm:not-sr-only",
+                      "px-2 pb-1.5 text-xs font-medium text-muted-foreground",
+                      !narrow && "sr-only sm:not-sr-only",
                       index === 0 ? "pt-5" : "pt-2"
                     )}
                   >
@@ -556,17 +592,26 @@ export function SettingsDialog({
                             type="button"
                             variant="ghost"
                             className={cn(
-                              "h-8 min-h-11 w-full justify-center rounded-lg px-0 sm:min-h-0 sm:justify-start sm:px-2.5",
+                              narrow
+                                ? "min-h-11 w-full justify-start rounded-lg px-2.5"
+                                : "h-8 min-h-11 w-full justify-center rounded-lg px-0 sm:min-h-0 sm:justify-start sm:px-2.5",
                               selected &&
                                 "bg-sidebar-accent text-sidebar-accent-foreground"
                             )}
                             aria-current={selected ? "page" : undefined}
                             aria-label={SECTION_LABELS[section.id]()}
                             disabled={instructionsSaving}
-                            onClick={() => requestSectionChange(section.id)}
+                            onClick={() => {
+                              setListing(false)
+                              requestSectionChange(section.id)
+                            }}
                           >
                             <Icon />
-                            <span className="sr-only sm:not-sr-only">
+                            <span
+                              className={cn(
+                                !narrow && "sr-only sm:not-sr-only"
+                              )}
+                            >
                               {SECTION_LABELS[section.id]()}
                             </span>
                           </Button>
@@ -578,73 +623,99 @@ export function SettingsDialog({
             )}
           </aside>
 
-          <section className="min-h-0 min-w-0 overflow-hidden bg-popover text-popover-foreground">
-            {activeSection.id === "general" ? (
-              <GeneralSettings onImported={onImported} />
+          {/* Kept mounted under the list, so unsaved text survives it. */}
+          <section
+            hidden={onList}
+            className={cn(
+              "min-h-0 min-w-0 overflow-hidden bg-popover text-popover-foreground",
+              narrow && !listing && "grid grid-rows-[auto_minmax(0,1fr)]"
+            )}
+          >
+            {narrow ? (
+              <div className="border-b px-2 py-2">
+                <Button
+                  static
+                  type="button"
+                  variant="ghost"
+                  className="min-h-10"
+                  onClick={() => setListing(true)}
+                >
+                  <ChevronLeftIcon data-icon="inline-start" />
+                  {intl.formatMessage({
+                    id: "settings_back_button",
+                    defaultMessage: "Settings",
+                  })}
+                </Button>
+              </div>
             ) : null}
-            {activeSection.id === "shares" ? (
-              <ShareSettings
-                workspaceId={workspaceId}
-                onOpenModels={() => onSectionChange("chat-models")}
-              />
-            ) : null}
-            {activeSection.id === "instructions" ? (
-              <InstructionsSettings
-                key={instructionsResetKey}
-                onDirtyChange={reportInstructionsDirty}
-                onSavingChange={reportInstructionsSaving}
-                confirmingDiscard={pendingAction !== null}
-                resetKey={instructionsResetKey}
-              />
-            ) : null}
-            {activeSection.id === "chat-models" ? (
-              <ChatModelsSettings
-                onModelUnavailable={onModelUnavailable}
-                onSelected={onModelSelected}
-              />
-            ) : null}
-            {activeSection.id === "image-models" ? (
-              <ImageModelsSettings onModelUnavailable={onModelUnavailable} />
-            ) : null}
-            {activeSection.id === "image-edit-models" ? (
-              <ImageEditModelsSettings
-                onModelUnavailable={onModelUnavailable}
-              />
-            ) : null}
-            {activeSection.id === "video-models" ? (
-              <VideoModelsSettings onModelUnavailable={onModelUnavailable} />
-            ) : null}
-            {activeSection.id === "audio-models" ? (
-              <AudioModelsSettings onModelUnavailable={onModelUnavailable} />
-            ) : null}
-            {activeSection.id === "speech-models" ? (
-              <SpeechModelsSettings />
-            ) : null}
-            {activeSection.id === "embedding-model" ? (
-              <EmbeddingSettings />
-            ) : null}
-            {activeSection.id === "resources" ? <ResourceSettings /> : null}
-            {activeSection.id === "storage" ? <StorageSettings /> : null}
-            {activeSection.id === "office-support" ? (
-              <OfficeSupportSettings askConsent={askOfficeConsent} />
-            ) : null}
-            {activeSection.id === "network" ? (
-              <NetworkSettings>
-                <SearchServerSetting />
-              </NetworkSettings>
-            ) : null}
-            {activeSection.id === "plugins" ? (
-              <PluginsSettings
-                start={pluginsStart}
-                onOpenLicense={() => onSectionChange("license")}
-              />
-            ) : null}
-            {activeSection.id === "license" ? <LicenseSettings /> : null}
-            {activeSection.id === "about" ? <AboutSettings /> : null}
-            {activeSection.id === "access" ? <AccessSettings /> : null}
-            {activeSection.id === "report-issue" ? (
-              <ReportIssueSettings />
-            ) : null}
+            <div className={narrow ? "min-h-0 min-w-0" : "contents"}>
+              {activeSection.id === "general" ? (
+                <GeneralSettings onImported={onImported} />
+              ) : null}
+              {activeSection.id === "shares" ? (
+                <ShareSettings
+                  workspaceId={workspaceId}
+                  onOpenModels={() => onSectionChange("chat-models")}
+                />
+              ) : null}
+              {activeSection.id === "instructions" ? (
+                <InstructionsSettings
+                  key={instructionsResetKey}
+                  onDirtyChange={reportInstructionsDirty}
+                  onSavingChange={reportInstructionsSaving}
+                  confirmingDiscard={pendingAction !== null}
+                  resetKey={instructionsResetKey}
+                />
+              ) : null}
+              {activeSection.id === "chat-models" ? (
+                <ChatModelsSettings
+                  onModelUnavailable={onModelUnavailable}
+                  onSelected={onModelSelected}
+                />
+              ) : null}
+              {activeSection.id === "image-models" ? (
+                <ImageModelsSettings onModelUnavailable={onModelUnavailable} />
+              ) : null}
+              {activeSection.id === "image-edit-models" ? (
+                <ImageEditModelsSettings
+                  onModelUnavailable={onModelUnavailable}
+                />
+              ) : null}
+              {activeSection.id === "video-models" ? (
+                <VideoModelsSettings onModelUnavailable={onModelUnavailable} />
+              ) : null}
+              {activeSection.id === "audio-models" ? (
+                <AudioModelsSettings onModelUnavailable={onModelUnavailable} />
+              ) : null}
+              {activeSection.id === "speech-models" ? (
+                <SpeechModelsSettings />
+              ) : null}
+              {activeSection.id === "embedding-model" ? (
+                <EmbeddingSettings />
+              ) : null}
+              {activeSection.id === "resources" ? <ResourceSettings /> : null}
+              {activeSection.id === "storage" ? <StorageSettings /> : null}
+              {activeSection.id === "office-support" ? (
+                <OfficeSupportSettings askConsent={askOfficeConsent} />
+              ) : null}
+              {activeSection.id === "network" ? (
+                <NetworkSettings>
+                  <SearchServerSetting />
+                </NetworkSettings>
+              ) : null}
+              {activeSection.id === "plugins" ? (
+                <PluginsSettings
+                  start={pluginsStart}
+                  onOpenLicense={() => onSectionChange("license")}
+                />
+              ) : null}
+              {activeSection.id === "license" ? <LicenseSettings /> : null}
+              {activeSection.id === "about" ? <AboutSettings /> : null}
+              {activeSection.id === "access" ? <AccessSettings /> : null}
+              {activeSection.id === "report-issue" ? (
+                <ReportIssueSettings />
+              ) : null}
+            </div>
           </section>
         </div>
         <AlertDialog

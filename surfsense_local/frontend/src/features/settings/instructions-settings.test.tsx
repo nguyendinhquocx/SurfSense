@@ -134,10 +134,12 @@ describe("Settings Instructions", () => {
     fireEvent(basic, shortcut)
     expect(shortcut.defaultPrevented).toBe(true)
     expect(
-      vi.mocked(fetch).mock.calls.some(
-        ([path, init]) =>
-          String(path) === "/settings/instructions" && init?.method === "PUT"
-      )
+      vi
+        .mocked(fetch)
+        .mock.calls.some(
+          ([path, init]) =>
+            String(path) === "/settings/instructions" && init?.method === "PUT"
+        )
     ).toBe(false)
     await user.click(screen.getByRole("button", { name: "Keep editing" }))
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
@@ -152,7 +154,10 @@ describe("Settings Instructions", () => {
     const onOpenChange = vi.fn()
     render(<InstructionsHarness onOpenChange={onOpenChange} />)
 
-    await user.type(await screen.findByRole("textbox", { name: "Basic" }), "Draft")
+    await user.type(
+      await screen.findByRole("textbox", { name: "Basic" }),
+      "Draft"
+    )
     const backdrop = document.querySelector('[data-slot="dialog-overlay"]')
     expect(backdrop).toBeTruthy()
     await user.click(backdrop!)
@@ -184,10 +189,14 @@ describe("Settings Instructions", () => {
         if (path === "Escape") {
           await user.keyboard("{Escape}")
         } else {
-          await user.click(document.querySelector('[data-slot="dialog-overlay"]')!)
+          await user.click(
+            document.querySelector('[data-slot="dialog-overlay"]')!
+          )
         }
         await screen.findByRole("alertdialog")
-        await user.click(screen.getByRole("button", { name: "Discard changes" }))
+        await user.click(
+          screen.getByRole("button", { name: "Discard changes" })
+        )
       }
 
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
@@ -255,32 +264,38 @@ describe("Settings Instructions", () => {
   it.each([
     ["Ctrl+S", true, false],
     ["Cmd+S", false, true],
-  ])("saves with %s and prevents the browser save action", async (_name, ctrlKey, metaKey) => {
-    mockInstructionsApi(respond)
-    const user = userEvent.setup()
-    render(<InstructionsHarness />)
+  ])(
+    "saves with %s and prevents the browser save action",
+    async (_name, ctrlKey, metaKey) => {
+      mockInstructionsApi(respond)
+      const user = userEvent.setup()
+      render(<InstructionsHarness />)
 
-    const basic = await screen.findByRole("textbox", { name: "Basic" })
-    await user.type(basic, "Save this")
-    const shortcut = new KeyboardEvent("keydown", {
-      key: "s",
-      ctrlKey,
-      metaKey,
-      bubbles: true,
-      cancelable: true,
-    })
-    fireEvent(basic, shortcut)
+      const basic = await screen.findByRole("textbox", { name: "Basic" })
+      await user.type(basic, "Save this")
+      const shortcut = new KeyboardEvent("keydown", {
+        key: "s",
+        ctrlKey,
+        metaKey,
+        bubbles: true,
+        cancelable: true,
+      })
+      fireEvent(basic, shortcut)
 
-    expect(shortcut.defaultPrevented).toBe(true)
-    await waitFor(() => {
-      expect(
-        vi.mocked(fetch).mock.calls.some(
-          ([path, init]) =>
-            String(path) === "/settings/instructions" && init?.method === "PUT"
-        )
-      ).toBe(true)
-    })
-  })
+      expect(shortcut.defaultPrevented).toBe(true)
+      await waitFor(() => {
+        expect(
+          vi
+            .mocked(fetch)
+            .mock.calls.some(
+              ([path, init]) =>
+                String(path) === "/settings/instructions" &&
+                init?.method === "PUT"
+            )
+        ).toBe(true)
+      })
+    }
+  )
 
   it("does not close the modal while Save is in flight", async () => {
     let finishSave!: (response: Response) => void
@@ -307,7 +322,9 @@ describe("Settings Instructions", () => {
     expect(screen.getByRole("dialog")).toBeTruthy()
     expect(screen.queryByRole("alertdialog")).toBeNull()
 
-    finishSave(Response.json({ basic: "Do not interrupt this save", agentic: "" }))
+    finishSave(
+      Response.json({ basic: "Do not interrupt this save", agentic: "" })
+    )
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Saving" })).toBeNull()
     )

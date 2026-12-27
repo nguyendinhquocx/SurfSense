@@ -43,7 +43,8 @@ export function InstructionsSettings({
   const dirty =
     current !== undefined &&
     saved.data !== undefined &&
-    (current.basic !== saved.data.basic || current.agentic !== saved.data.agentic)
+    (current.basic !== saved.data.basic ||
+      current.agentic !== saved.data.agentic)
   const save = useMutation({
     mutationFn: saveInstructions,
     onSuccess: (next) => {
@@ -73,10 +74,7 @@ export function InstructionsSettings({
 
   useEffect(() => {
     function saveShortcut(event: KeyboardEvent) {
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        event.key.toLowerCase() === "s"
-      ) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault()
         if (!confirmingDiscardRef.current && dirty && current && !isPending)
           mutate(current)
@@ -178,7 +176,7 @@ export function InstructionsSettings({
                   "Example: Answer in Vietnamese, briefly, and cite my sources.",
               })}
               disabled={isPending}
-              className="min-h-32 max-h-80 resize-y"
+              className="max-h-80 min-h-32 resize-y"
               onChange={(event) =>
                 onChange({ ...current, basic: event.currentTarget.value })
               }
@@ -211,7 +209,7 @@ export function InstructionsSettings({
                   "Example: Check the source files before answering and explain your steps.",
               })}
               disabled={isPending}
-              className="min-h-32 max-h-80 resize-y"
+              className="max-h-80 min-h-32 resize-y"
               onChange={(event) =>
                 onChange({ ...current, agentic: event.currentTarget.value })
               }

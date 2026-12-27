@@ -3,6 +3,8 @@ import { AgentApprovalsProvider } from "@/features/agent/agent-approvals"
 import { IN_CONTAINER } from "@/app/in-container"
 import {
   CircleAlertIcon,
+  LayoutAlignLeftIcon,
+  LayoutAlignRightIcon,
   LayoutGridIcon,
   PlusIcon,
   PlugIcon,
@@ -63,6 +65,8 @@ import type { Workspace } from "@/features/workspaces/api"
 import { useWorkspaces } from "@/features/workspaces/use-workspaces"
 import { useStartupReveal } from "@/features/startup/use-startup-reveal"
 import { useStableCallback } from "@/hooks/use-stable-callback"
+import { useBackDismiss } from "@/hooks/use-back-dismiss"
+import { useNarrow } from "@/hooks/use-narrow"
 import { onStorageSettingsRequested } from "@/features/storage/open-storage-settings"
 import { intl } from "@/i18n/intl"
 import { cn } from "@/lib/utils"
@@ -99,6 +103,9 @@ const LEFT_SOURCES_ID = "workspace-left-sources"
 const LEFT_COLUMN_ID = "workspace-left-column"
 const RIGHT_PANEL_ID = "workspace-right-panel"
 
+// The drawer a phone has open, if any.
+type MobilePanel = "menu" | "studio" | null
+
 type Inspect =
   | { kind: "citation"; chunkId: number }
   | { kind: "artifact"; artifactId: number }
@@ -122,7 +129,13 @@ function WorkspaceDashboard({
   onOpenOfficeSupport,
   onOpenPlugins,
   modelsVisited,
+  narrow,
+  panel,
+  setPanel,
 }: {
+  narrow: boolean
+  panel: MobilePanel
+  setPanel: (panel: MobilePanel) => void
   workspace: Workspace
   selection: ModelSelection | null
   providerAvailable: boolean
@@ -233,6 +246,8 @@ function WorkspaceDashboard({
     setSourcePreviewId(null)
     writeSourcePreview(workspace.id, null)
   }
+  useBackDismiss(narrow && sourcePreviewOpen, closeSourcePreview)
+  useBackDismiss(narrow && inspect !== null, closeInspect)
   // Stable, like everything else the memoized sources panel takes: this page
   // re-renders when a run starts, ends or changes state, and for a title, a
   // thread switch, Settings and the other columns.
@@ -371,9 +386,13 @@ function WorkspaceDashboard({
     [onOpenPlugins, openJobs]
   )
   // The sidebar's callbacks keep one identity and call the latest chat.
-  const sidebarNewChat = useStableCallback(() => startNewChat())
+  const sidebarNewChat = useStableCallback(() => {
+    setPanel(null)
+    startNewChat()
+  })
   const sidebarSelectThread = useStableCallback((threadId: number) => {
     if (threadId !== chat.activeThreadId) closeInspect()
+    setPanel(null)
     chat.selectThread(threadId)
   })
   const sidebarRenameThread = useStableCallback(
@@ -401,7 +420,7 @@ function WorkspaceDashboard({
   // room; floated in, the sidebar covers that corner and carries its own.
   const sidebarHeaderStart = useMemo(
     () =>
-      !IN_CONTAINER ? null : sidebarOpen ? (
+      !IN_CONTAINER || narrow ? null : sidebarOpen ? (
         <CornerToggleSlot className="-ml-1" />
       ) : (
         <SidebarToggle
@@ -411,7 +430,7 @@ function WorkspaceDashboard({
           className="-ml-1"
         />
       ),
-    [sidebarOpen, toggleSidebar]
+    [sidebarOpen, toggleSidebar, narrow]
   )
   const toggleRightPanel = () => {
     setRightPanelOpen((open) => {
@@ -421,9 +440,11 @@ function WorkspaceDashboard({
     })
   }
   const openRightPanel = useCallback(() => {
+    // A phone shows it over the chat; the desktop choice stays as it was.
+    if (narrow) return
     setRightPanelOpen(true)
     writeRightPanelOpen(true)
-  }, [])
+  }, [narrow])
   // Stable: it is a context value, and a new one would re-render every agent
   // step in the thread.
   const openArtifact = useCallback(
@@ -497,15 +518,16 @@ function WorkspaceDashboard({
           sidebarWide={sourcePreviewOpen}
           rightPanelOpen={rightPanelOpen}
           rightPanelWide={inspect !== null}
+          narrow={narrow}
         >
           {/* Docker's browser has no title bar: one toggle pinned to the
             columns' corner, so it never moves as the panel slides. An
             inspected citation or artifact has its own close button there. */}
-          {IN_CONTAINER && !(rightPanelOpen && inspect !== null) ? (
+          {IN_CONTAINER && !narrow && !(rightPanelOpen && inspect !== null) ? (
             <CornerToggle side="end">{rightPanelToggle()}</CornerToggle>
           ) : null}
           {/* The same on the left; a source preview's header has its own close. */}
-          {IN_CONTAINER && !sourcePreviewOpen ? (
+          {IN_CONTAINER && !narrow && !sourcePreviewOpen ? (
             <CornerToggle side="start">
               <SidebarToggle
                 open={sidebarOpen}
@@ -518,7 +540,15 @@ function WorkspaceDashboard({
             inspected artifact does the right one; the right panel stays put.
             On a narrow window it gives way first, down to the sidebar's
             minimum, before the right panel does: the chat keeps its own. */}
-          <SidebarColumn id={LEFT_COLUMN_ID} peekable>
+          <SidebarColumn
+            id={LEFT_COLUMN_ID}
+            peekable
+            drawer={
+              narrow
+                ? { open: panel === "menu", full: sourcePreviewOpen }
+                : undefined
+            }
+          >
             {sourcePreviewOpen && sourcePreview ? (
               <SourcePreviewPanel
                 workspaceId={workspace.id}
@@ -553,7 +583,7 @@ function WorkspaceDashboard({
             </div>
           </SidebarColumn>
           {/* Hidden, the sidebar has no edge to drag. */}
-          {sidebarOpen ? (
+          {sidebarOpen && !narrow ? (
             <ColumnEdge
               column="sidebar"
               label={intl.formatMessage({
@@ -563,7 +593,7 @@ function WorkspaceDashboard({
               controls={LEFT_COLUMN_ID}
             />
           ) : null}
-          <ChatColumn>
+          <ChatColumn narrow={narrow}>
             <AgentApprovalsProvider
               approvals={chat.approvals}
               answer={chat.answerApproval}
@@ -571,14 +601,42 @@ function WorkspaceDashboard({
               <ThreadPanel
                 // Hidden, the chat's header runs under the corner toggle: keep its
                 // slot. -ml-3 undoes the 12 px of its px-5 over the corner's 8.
+                // A phone opens both drawers from the chat's own heading line.
                 headerStart={
-                  IN_CONTAINER && !sidebarOpen ? (
+                  narrow ? (
+                    <Button
+                      variant="ghost"
+                      size="icon-lg"
+                      className="-ml-3 size-10 shrink-0"
+                      aria-label={intl.formatMessage({
+                        id: "dashboard_open_menu_aria",
+                        defaultMessage: "Open sidebar",
+                      })}
+                      aria-expanded={panel === "menu"}
+                      onClick={() => setPanel("menu")}
+                    >
+                      <LayoutAlignLeftIcon />
+                    </Button>
+                  ) : IN_CONTAINER && !sidebarOpen ? (
                     <CornerToggleSlot className="-ml-3" />
                   ) : null
                 }
-                // Hidden, the chat's header runs under the corner toggle: keep its slot.
                 headerEnd={
-                  IN_CONTAINER && !rightPanelOpen ? (
+                  narrow ? (
+                    <Button
+                      variant="ghost"
+                      size="icon-lg"
+                      className="-mr-1 size-10 shrink-0"
+                      aria-label={intl.formatMessage({
+                        id: "dashboard_open_studio_aria",
+                        defaultMessage: "Open Studio",
+                      })}
+                      aria-expanded={panel === "studio"}
+                      onClick={() => setPanel("studio")}
+                    >
+                      <LayoutAlignRightIcon />
+                    </Button>
+                  ) : IN_CONTAINER && !rightPanelOpen ? (
                     <CornerToggleSlot className="-mr-1" />
                   ) : null
                 }
@@ -627,7 +685,7 @@ function WorkspaceDashboard({
             </AgentApprovalsProvider>
           </ChatColumn>
           {/* Collapsed, the rail has no edge to drag. */}
-          {rightPanelOpen ? (
+          {rightPanelOpen && !narrow ? (
             <ColumnEdge
               column="rightPanel"
               label={intl.formatMessage({
@@ -637,11 +695,20 @@ function WorkspaceDashboard({
               controls={RIGHT_PANEL_ID}
             />
           ) : null}
-          <RightPanelRail open={rightPanelOpen}>
+          <RightPanelRail
+            open={rightPanelOpen}
+            drawer={
+              narrow
+                ? { open: panel === "studio", full: inspect !== null }
+                : undefined
+            }
+          >
             <div id={RIGHT_PANEL_ID} className="h-full min-h-0">
               <RightPanel
                 toggle={
-                  IN_CONTAINER ? <CornerToggleSlot className="-mr-1" /> : null
+                  IN_CONTAINER && !narrow ? (
+                    <CornerToggleSlot className="-mr-1" />
+                  ) : null
                 }
                 inspect={
                   inspect?.kind === "citation" ? (
@@ -802,6 +869,10 @@ export function DashboardPage({
   }))
   // Startup already checked this model; the first run here would repeat it.
   const skipFirstCheck = useRef(initial.status !== "checking")
+  const narrow = useNarrow()
+  const [panel, setPanel] = useState<MobilePanel>(null)
+  const drawer = narrow ? panel : null
+  useBackDismiss(drawer !== null, () => setPanel(null))
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Bumped when the settings dialog closes, because a model can be chosen in
   // there without anything on this screen hearing about it: the image model is
@@ -915,16 +986,42 @@ export function DashboardPage({
     // Above the workspace, so a mode picked for the next chat holds across them.
     <NewChatModeProvider>
       <DashboardShell>
-        <WorkspaceRail
-          workspaces={workspaces.workspaces}
-          activeWorkspaceId={workspaces.activeWorkspace.id}
-          isMutating={workspaces.isMutating}
-          onSelect={workspaces.select}
-          onCreate={workspaces.create}
-          onRename={workspaces.rename}
-          onDelete={workspaces.remove}
-          onOpenSettings={() => openSettings("general")}
-        />
+        {drawer !== null ? (
+          <Button
+            variant="bare"
+            static
+            type="button"
+            className="fixed inset-0 z-30 rounded-none bg-black/30"
+            aria-label={intl.formatMessage({
+              id: "dashboard_close_panel_aria",
+              defaultMessage: "Close",
+            })}
+            onClick={() => setPanel(null)}
+          />
+        ) : null}
+        {/* On a phone the rail is the left edge of the menu drawer. */}
+        <div
+          inert={(narrow && drawer !== "menu") || undefined}
+          className={
+            narrow
+              ? cn(
+                  "fixed inset-y-0 left-0 z-40 w-14 border-r bg-app-shell transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none",
+                  drawer !== "menu" && "invisible -translate-x-full"
+                )
+              : "contents"
+          }
+        >
+          <WorkspaceRail
+            workspaces={workspaces.workspaces}
+            activeWorkspaceId={workspaces.activeWorkspace.id}
+            isMutating={workspaces.isMutating}
+            onSelect={workspaces.select}
+            onCreate={workspaces.create}
+            onRename={workspaces.rename}
+            onDelete={workspaces.remove}
+            onOpenSettings={() => openSettings("general")}
+          />
+        </div>
         <WorkspaceDashboard
           key={workspaces.activeWorkspace.id}
           workspace={workspaces.activeWorkspace}
@@ -950,6 +1047,9 @@ export function DashboardPage({
           onOpenOfficeSupport={openOfficeSupport}
           onOpenPlugins={openPlugins}
           modelsVisited={modelsVisited}
+          narrow={narrow}
+          panel={drawer}
+          setPanel={setPanel}
         />
         <SettingsDialog
           workspaceId={workspaces.activeWorkspace.id}

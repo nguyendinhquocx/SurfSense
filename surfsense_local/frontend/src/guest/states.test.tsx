@@ -41,7 +41,11 @@ const turn = {
   ending: null,
   created_at: "now",
 }
-function mockApi(allow: boolean, onPost?: () => Response | Promise<Response>) {
+function mockApi(
+  allow: boolean,
+  onPost?: () => Response | Promise<Response>,
+  hidden = false
+) {
   return vi.fn().mockImplementation((path: string, init?: RequestInit) => {
     if (path.endsWith("/share"))
       return Promise.resolve(
@@ -50,6 +54,7 @@ function mockApi(allow: boolean, onPost?: () => Response | Promise<Response>) {
           password_required: false,
           unlocked: true,
           allow_download: allow,
+          hide_sources: hidden,
         })
       )
     if (path.endsWith("/sources")) return Promise.resolve(json([source]))
@@ -245,5 +250,23 @@ describe("guest states and controls", () => {
       screen.getByRole("button", { name: /close citation|đóng trích dẫn/i })
     )
     await waitFor(() => expect(document.activeElement).toBe(trigger))
+  })
+})
+
+describe("a link that hides its sources", () => {
+  it("lists no sources and opens a passage without a file name", async () => {
+    vi.stubGlobal("fetch", mockApi(false, undefined, true))
+    render(<App />)
+
+    const cited = await screen.findByRole("button", {
+      name: /cited chunk 1|trích dẫn.*1/i,
+    })
+    expect(screen.queryByRole("heading", { name: /sources|nguồn/i })).toBeNull()
+    expect(screen.queryByText("Guide.pdf")).toBeNull()
+
+    fireEvent.click(cited)
+
+    await screen.findAllByText("Passage", undefined, { timeout: 5000 })
+    expect(screen.queryByText("Guide.pdf")).toBeNull()
   })
 })

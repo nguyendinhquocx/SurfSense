@@ -502,3 +502,26 @@ describe("SettingsDialog in the Docker image", { tags: ["docker"] }, () => {
     ).not.toContain("Storage")
   })
 })
+
+describe("SettingsDialog on a phone", () => {
+  it("lists the sections first, then shows one with a way back", async () => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: vi.fn().mockReturnValue({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    })
+    const user = userEvent.setup()
+    render(<SettingsHarness />)
+
+    expect(screen.queryByRole("heading", { name: "About" })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "About" }))
+
+    expect(screen.getByRole("heading", { name: "About" })).toBeTruthy()
+    expect(screen.queryByRole("navigation", { name: "App" })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Settings" }))
+    expect(screen.getByRole("navigation", { name: "App" })).toBeTruthy()
+  })
+})
