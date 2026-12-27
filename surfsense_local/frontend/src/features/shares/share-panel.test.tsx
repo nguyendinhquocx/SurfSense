@@ -133,6 +133,8 @@ it("marks shared sources, naming the link and opening the management section", a
       name: "Shared in: Research. Manage links",
     })
   )
+  expect(await screen.findByText("Research")).toBeTruthy()
+  await userEvent.click(screen.getByRole("menuitem", { name: "Manage links" }))
   expect(onOpenShares).toHaveBeenCalledOnce()
 })
 

@@ -1,4 +1,10 @@
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { intl } from "@/i18n/intl"
 
 export function SharedMark({
@@ -16,19 +22,38 @@ export function SharedMark({
     },
     { names }
   )
+  // A menu, so the names can be read by tap as well as by hover.
   return (
-    <Button
-      variant="bare"
-      type="button"
-      title={label}
-      aria-label={label}
-      className="shrink-0 rounded-md px-1 text-xs text-muted-foreground hover:bg-muted focus-visible:bg-muted"
-      onClick={(event) => {
-        event.stopPropagation()
-        onOpen()
-      }}
-    >
-      ↗
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="bare"
+            type="button"
+            title={label}
+            aria-label={label}
+            className="shrink-0 rounded-md px-1 text-xs text-muted-foreground hover:bg-muted focus-visible:bg-muted"
+            onClick={(event) => event.stopPropagation()}
+          />
+        }
+      >
+        ↗
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        className="w-auto max-w-64 min-w-40"
+        // The portal still bubbles to the row, which would open the source.
+        onClick={(event) => event.stopPropagation()}
+      >
+        <p className="px-1.5 py-1 text-xs wrap-break-word text-muted-foreground">
+          {names}
+        </p>
+        <DropdownMenuItem onClick={onOpen}>
+          {intl.formatMessage({
+            id: "share_manage_button",
+            defaultMessage: "Manage links",
+          })}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

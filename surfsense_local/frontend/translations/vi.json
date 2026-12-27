@@ -2305,5 +2305,7 @@
   "share_saving_status": "Đang lưu…",
   "share_scope_summary_body": "{documents} file lẻ · {excluded} mục loại trừ",
   "share_shared_aria": "Đang chia sẻ trong: {names}. Quản lý liên kết",
-  "share_scope_empty": "Chưa chọn nguồn."
+  "share_scope_empty": "Chưa chọn nguồn.",
+  "share_not_ready_status": "Chưa sẵn sàng",
+  "share_manage_button": "Quản lý link"
 }

@@ -8,6 +8,7 @@ export type ShareScope = {
 }
 export type ShareRead = {
   id: number
+  workspace_id: number
   name: string
   link: string | null
   enabled: boolean

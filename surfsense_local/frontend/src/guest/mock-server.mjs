@@ -85,7 +85,6 @@ http
         )
         if (state === "answering") return
         for (const frame of [
-          { type: "citation-catalog", items: [citation] },
           { type: "delta", text: turn.answer },
           { type: "citations", items: [citation] },
           { type: "completed", text: turn.answer },

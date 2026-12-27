@@ -253,8 +253,7 @@ export function App() {
                           ? String(frame.text)
                           : turn.answer,
                     citations:
-                      frame.type === "citations" ||
-                      frame.type === "citation-catalog"
+                      frame.type === "citations"
                         ? (frame.items as Citation[])
                         : turn.citations,
                   }

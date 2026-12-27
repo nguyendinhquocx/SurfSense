@@ -42,7 +42,10 @@ export function readToken(): string | null {
     history.replaceState(null, "", location.pathname + location.search)
     return token
   }
-  return sessionStorage.getItem("guest-token")
+  // Only a reload of the share page: the bare domain asks for a link.
+  return location.pathname === "/s"
+    ? sessionStorage.getItem("guest-token")
+    : null
 }
 
 export function guestApi(token: string) {

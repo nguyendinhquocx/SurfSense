@@ -13,7 +13,12 @@ import {
   scopeOf,
   type ScopeMarks,
 } from "@/features/sources/tree/scope-state"
-import type { SourceIndex } from "@/features/sources/tree/source-index"
+import { listDocuments } from "@/features/sources/api"
+import { listFolders } from "@/features/sources/tree/folders-api"
+import {
+  indexSources,
+  type SourceIndex,
+} from "@/features/sources/tree/source-index"
 import { intl } from "@/i18n/intl"
 import {
   createShare,
@@ -39,6 +44,9 @@ type Draft = {
   limit: string
   instructions: string
 }
+// A new link's input, kept while the owner goes to add a model connection.
+let stashed: Draft | undefined
+
 function marksFrom(scope: ShareScope): ScopeMarks {
   return {
     all: false,
@@ -105,7 +113,7 @@ function fromDetail(d: ShareDetail): Draft {
 }
 export function ShareDialog({
   open,
-  index,
+  index: current,
   target,
   shareId,
   onClose,
@@ -120,8 +128,15 @@ export function ShareDialog({
   onOpenModels: () => void
   onSaved?: () => void
 }) {
-  const [draft, setDraft] = useState<Draft>(() => blank(target, index))
-  const [baseline, setBaseline] = useState(() => snapshot(blank(target, index)))
+  const [draft, setDraft] = useState<Draft>(
+    () => (shareId === undefined && stashed) || blank(target, current)
+  )
+  const [baseline, setBaseline] = useState(() =>
+    snapshot(blank(target, current))
+  )
+  // An existing link is drawn from its own workspace, as it is now.
+  const [own, setOwn] = useState<SourceIndex | null>(null)
+  const index = own ?? current
   const [models, setModels] = useState<ShareModel[] | null>(null)
   const [detailLoading, setDetailLoading] = useState(shareId !== undefined)
   const [detailFailed, setDetailFailed] = useState(false)
@@ -159,8 +174,13 @@ export function ShareDialog({
       })
     if (shareId !== undefined)
       getShare(shareId)
-        .then((detail) => {
+        .then(async (detail) => {
+          const [folders, documents] = await Promise.all([
+            listFolders(detail.workspace_id),
+            listDocuments(detail.workspace_id),
+          ])
           if (!active) return
+          setOwn(indexSources(folders, documents))
           const next = fromDetail(detail)
           setDraft(next)
           setBaseline(snapshot(next))
@@ -209,6 +229,7 @@ export function ShareDialog({
       (draft.password.length >= 4 && draft.password.length <= 128))
   function close(force = false) {
     if (savingRef.current || (!force && dirty && !created)) return
+    if (shareId === undefined) stashed = undefined
     onClose()
     window.setTimeout(() => opener.current?.focus(), 0)
   }
@@ -243,8 +264,10 @@ export function ShareDialog({
               draft.passwordMode === "keep" ? payload : { ...payload, password }
             )
       onSaved?.()
-      if (shareId === undefined) setCreated(result)
-      else closeAfterSave()
+      if (shareId === undefined) {
+        stashed = undefined
+        setCreated(result)
+      } else closeAfterSave()
     } catch {
       setError(true)
     } finally {
@@ -392,7 +415,10 @@ export function ShareDialog({
                     <Button
                       type="button"
                       variant="ghost"
-                      onClick={onOpenModels}
+                      onClick={() => {
+                        if (shareId === undefined) stashed = draft
+                        onOpenModels()
+                      }}
                     >
                       {intl.formatMessage({
                         id: "share_open_models_button",

@@ -28,6 +28,7 @@ const model = [
 ]
 const detail = {
   id: 9,
+  workspace_id: 4,
   name: "Saved",
   link: "https://guest.test/s#secret",
   enabled: true,
@@ -48,6 +49,13 @@ const detail = {
     document_ids: [],
     excluded_document_ids: [3],
   },
+}
+
+// The edit dialog reads the link's own tree; anything else gets `other`.
+function answer(url: string, other: unknown) {
+  if (url.endsWith("/workspaces/4/folders")) return Response.json(folders)
+  if (url.includes("/workspaces/4/documents")) return Response.json(docs)
+  return Response.json(url.endsWith("/models") ? model : other)
 }
 
 afterEach(() => {
@@ -84,7 +92,7 @@ it("opens model settings when no API-key connection exists", async () => {
 it("loads the saved scope and cancel does not patch", async () => {
   const fetchMock = vi.fn<
     (url: string, init?: RequestInit) => Promise<Response>
-  >(async (url) => Response.json(url.endsWith("/models") ? model : detail))
+  >(async (url) => answer(url, detail))
   vi.stubGlobal("fetch", fetchMock)
   const close = vi.fn()
   const user = userEvent.setup()
@@ -274,7 +282,7 @@ it("never offers the root and supports a manually entered model", async () => {
 it("sends exact saved scope and keeps password if unchanged", async () => {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "PATCH") return Response.json(detail)
-    return Response.json(url.endsWith("/models") ? model : detail)
+    return answer(url, detail)
   })
   vi.stubGlobal("fetch", fetchMock)
   const user = userEvent.setup()
@@ -297,4 +305,39 @@ it("sends exact saved scope and keeps password if unchanged", async () => {
   const body = JSON.parse(req.body as string)
   expect(body.scope).toEqual(detail.scope)
   expect(body).not.toHaveProperty("password")
+})
+
+it("cannot tick a folder back inside one left out", async () => {
+  const nested = indexSources(
+    [
+      { id: 1, parent_id: null, name: "Library" },
+      { id: 2, parent_id: 1, name: "Outer" },
+      { id: 5, parent_id: 2, name: "Middle" },
+      { id: 6, parent_id: 5, name: "Inner" },
+    ],
+    [{ ...docs[0], folder_id: 6, status: "processing" as const }]
+  )
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json(model))
+  )
+  const user = userEvent.setup()
+  render(
+    <ShareDialog
+      open
+      index={nested}
+      onClose={() => {}}
+      onOpenModels={() => {}}
+    />
+  )
+  await user.click(await screen.findByRole("checkbox", { name: "Outer" }))
+  await user.click(screen.getByRole("checkbox", { name: "Middle" }))
+
+  const inner = screen.getByRole("checkbox", { name: "Inner" })
+  expect(inner.getAttribute("aria-disabled")).toBe("true")
+  await user.click(inner)
+  expect(inner.getAttribute("aria-checked")).toBe("false")
+  // A file not ready yet is still listed: its folder would share it once ready.
+  expect(screen.getByRole("checkbox", { name: "File" })).toBeTruthy()
+  expect(screen.getByText("Not ready")).toBeTruthy()
 })
