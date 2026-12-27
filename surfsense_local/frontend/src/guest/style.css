@@ -185,6 +185,11 @@ article {
   min-height: 48px;
   max-height: 140px;
 }
+/* One surface: the field must not draw a second box inside the composer. */
+.composer textarea,
+.composer textarea:focus-visible {
+  background: transparent;
+}
 .composer button {
   align-self: end;
   background: #e6e6e6;
@@ -224,6 +229,12 @@ article {
 .drawer-close,
 .drawer-toggle {
   display: none;
+}
+/* A page of a PDF is unreadable in the citation column. */
+@media (min-width: 801px) {
+  .detail:has(.pdfViewer) {
+    width: min(44vw, 680px);
+  }
 }
 @media (max-width: 800px) {
   .drawer-close,
