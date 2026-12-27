@@ -314,12 +314,14 @@ export function ShareDialog({
                   defaultMessage: "Edit link",
                 })}
           </DialogTitle>
-          <DialogDescription>
-            {intl.formatMessage({
-              id: "share_dialog_body",
-              defaultMessage: "Choose what this link can access.",
-            })}
-          </DialogDescription>
+          {!created && (
+            <DialogDescription>
+              {intl.formatMessage({
+                id: "share_dialog_body",
+                defaultMessage: "Choose what this link can access.",
+              })}
+            </DialogDescription>
+          )}
         </DialogHeader>
         {created ? (
           <div className="space-y-3">

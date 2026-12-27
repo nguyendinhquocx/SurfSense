@@ -25,6 +25,7 @@ import {
   ChatGptIcon as ChatGptIconData,
   ClaudeIcon as ClaudeIconData,
   CheckIcon as CheckIconData,
+  Share08Icon as Share08IconData,
   CheckmarkBadge02Icon as CheckmarkBadge02IconData,
   CheckmarkCircle02Icon,
   ChevronDownIcon as ChevronDownIconData,
@@ -208,6 +209,7 @@ export const GridViewIcon = createIcon(GridViewIconData)
 export const HandIcon = createIcon(HandIconData)
 export const LicenseIcon = createIcon(LicenseIconData)
 export const ExternalLinkIcon = createIcon(ArrowUpRight01IconData)
+export const ShareIcon = createIcon(Share08IconData)
 export const LightbulbIcon = createIcon(LightbulbIconData)
 export const Loader2Icon = createIcon(Loading03Icon)
 export const LockPasswordIcon = createIcon(LockPasswordIconData)

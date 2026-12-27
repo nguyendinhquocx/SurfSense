@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useRef, useState } from "react"
-import { FilePlus2Icon, SearchIcon } from "@/components/ui/icons"
+import { FilePlus2Icon, SearchIcon, ShareIcon } from "@/components/ui/icons"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
@@ -407,17 +407,32 @@ export const SourcesPanel = memo(function SourcesPanel({
         </Tooltip>
       ) : null}
       {onOpenShares && (
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          onClick={() => setShareTarget(null)}
-        >
-          {intl.formatMessage({
-            id: "share_open_button",
-            defaultMessage: "Share",
-          })}
-        </Button>
+        // An icon like its neighbours: a word here squeezed the panel's title.
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                className="text-muted-foreground"
+                aria-label={intl.formatMessage({
+                  id: "share_open_button",
+                  defaultMessage: "Share",
+                })}
+                onClick={() => setShareTarget(null)}
+              >
+                <ShareIcon />
+              </Button>
+            }
+          />
+          <TooltipContent side="top">
+            {intl.formatMessage({
+              id: "share_open_button",
+              defaultMessage: "Share",
+            })}
+          </TooltipContent>
+        </Tooltip>
       )}
       <AddSourcesMenu
         upload={upload}

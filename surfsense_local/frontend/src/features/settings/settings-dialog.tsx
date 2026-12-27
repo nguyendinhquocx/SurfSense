@@ -39,6 +39,7 @@ import {
   LockPasswordIcon,
   Mic01Icon,
   PlugIcon,
+  ShareIcon,
   Settings2Icon,
   EmbeddingIcon,
   File02Icon,
@@ -248,7 +249,7 @@ function GeneralSettings({
 // Add future settings pages here; the dialog navigation is generated from this list.
 const ALL_SECTIONS = [
   { id: "general", group: "settings", icon: Settings2Icon },
-  { id: "shares", group: "settings", icon: LockPasswordIcon },
+  { id: "shares", group: "settings", icon: ShareIcon },
   { id: "instructions", group: "settings", icon: Chat01Icon },
   { id: "access", group: "settings", icon: LockPasswordIcon },
   { id: "license", group: "settings", icon: LicenseIcon },
