@@ -133,3 +133,55 @@ def test_a_vector_of_the_wrong_width_is_refused(chunked: Engine) -> None:
             text("INSERT INTO chunk_vectors(rowid, embedding) VALUES (2, :e)"),
             {"e": struct.pack("3f", 0.1, 0.2, 0.3)},
         )
+
+
+def _found(engine: Engine, query: str) -> list[int]:
+    match = " AND ".join(f'"{term}"' for term in terms(query))
+    with engine.connect() as connection:
+        return [
+            row[0]
+            for row in connection.execute(
+                text("SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH :match"),
+                {"match": match},
+            )
+        ]
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["quyền lợi người được bảo hiểm", "quyen loi nguoi duoc bao hiem", "DIEU KHOAN"],
+)
+def test_vietnamese_is_found_with_or_without_its_marks(
+    chunked: Engine, query: str
+) -> None:
+    """People type Vietnamese both ways; either must find the passage."""
+    content = "Điều khoản: quyền lợi của người được bảo hiểm"
+    with chunked.begin() as connection:
+        connection.execute(
+            text("UPDATE chunks SET content = :content WHERE id = 1"),
+            {"content": content},
+        )
+
+    assert _found(chunked, query) == [1]
+
+
+def test_a_chunk_is_found_by_its_documents_name_even_after_a_rename(
+    chunked: Engine,
+) -> None:
+    """A rename runs no ingest, so the index has to follow it by itself."""
+    with chunked.begin() as connection:
+        connection.execute(
+            text("UPDATE documents SET title = 'An Vui Như Ý.md' WHERE id = 1")
+        )
+
+    assert _found(chunked, "an vui nhu y") == [1]
+    assert _found(chunked, "report") == []
+    assert _found(chunked, "ship dawn") == [1]
+
+
+def test_deleting_the_document_leaves_nothing_searchable(chunked: Engine) -> None:
+    """The cascade is how every real delete reaches the index."""
+    with chunked.begin() as connection:
+        connection.execute(text("DELETE FROM documents WHERE id = 1"))
+
+    assert _rows(chunked, "chunks_fts") == []

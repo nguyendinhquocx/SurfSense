@@ -20,6 +20,8 @@ import {
   XIcon,
 } from "@/components/ui/icons"
 
+import { foldSearch } from "@/lib/fold-search"
+
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -385,14 +387,14 @@ function ChatList({
       thread.id === hoveredId ||
       thread.id === openDropdownId)
 
-  const needle = query.trim().toLowerCase()
+  const needle = foldSearch(query.trim())
   const untitled = intl.formatMessage({
     id: "chat_chats_dialog_untitled_label",
     defaultMessage: "New chat",
   })
   const visibleThreads = needle
     ? threads.filter((thread) =>
-        (thread.title || untitled).toLowerCase().includes(needle)
+        foldSearch(thread.title || untitled).includes(needle)
       )
     : threads
 

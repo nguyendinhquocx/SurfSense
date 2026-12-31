@@ -21,6 +21,9 @@ class Chunk(Base):
     )
     position: Mapped[int]
     content: Mapped[str]
+    # Where the passage sits, searched with it and never quoted.
+    title: Mapped[str | None]
+    headings: Mapped[str | None]
     # Kept so a re-index can rebuild the vector table without re-embedding.
     embedding: Mapped[bytes | None] = mapped_column(LargeBinary)
     start_line: Mapped[int | None]

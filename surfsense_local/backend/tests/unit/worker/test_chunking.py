@@ -61,3 +61,40 @@ def test_line_numbers_point_at_the_source() -> None:
 def test_an_empty_document_has_no_chunks() -> None:
     """A note someone created and has not written yet is not a failure."""
     assert chunked("   \n\n  \n") == []
+
+
+def test_a_passage_knows_the_headings_above_it() -> None:
+    """What a section is called is searched with its passages."""
+    markdown = (
+        "# Sản phẩm A\n\n## Quyền lợi\n\n"
+        + "chi trả quyền lợi tử vong. " * 20
+        + "\n\n```\n# not a heading\n```\n\n## Loại trừ\n\n"
+        + "không chi trả trong trường hợp này. " * 20
+    )
+
+    passages = chunked(markdown, chunk_size=200)
+
+    assert passages[0].headings == ""
+    deepest = {passage.headings for passage in passages}
+    assert "Sản phẩm A > Quyền lợi" in deepest
+    assert "Sản phẩm A > Loại trừ" in deepest
+    assert not any("not a heading" in headings for headings in deepest)
+
+
+def test_a_passage_opening_a_section_is_not_filed_under_the_one_before() -> None:
+    """One product's name on another's passage would mix them up."""
+    markdown = (
+        "# Sản phẩm A\n\n" + "quyền lợi của A. " * 10 + "\n\n"
+        "# Sản phẩm B\n\n" + "quyền lợi của B. " * 10
+    )
+
+    opening = [p for p in chunked(markdown, chunk_size=200) if "# Sản phẩm B" in p.text]
+
+    assert opening and all("Sản phẩm A" not in p.headings for p in opening)
+
+
+def test_a_shorter_marker_does_not_close_a_fence() -> None:
+    """A `#` inside code is not a heading."""
+    markdown = "````\n```\n# only code\n````\n\n" + "chữ thường. " * 30
+
+    assert all(p.headings == "" for p in chunked(markdown, chunk_size=100))

@@ -58,7 +58,7 @@ def _ingest(session: Session, document: Document) -> None:
         markdown = parsing.markdown_for(document)
         raise_if_cancelled(session, document)
         passages = chunking.chunk(markdown)
-        vectors = indexing.embed_passages(index, passages)
+        vectors = indexing.embed_passages(index, passages, document.title)
         raise_if_cancelled(session, document)
         indexing.replace_chunks(session, document, index, passages, vectors)
 

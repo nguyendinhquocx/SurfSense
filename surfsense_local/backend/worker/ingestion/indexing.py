@@ -9,9 +9,18 @@ from modules.embedding.active import ActiveIndex
 from modules.embedding.vector_table import checked
 from worker.ingestion.chunking import Passage
 
+# Keeps a long title or a deep outline from crowding the passage out of the model.
+CONTEXT_CHARS = 160
 
-def embed_passages(index: ActiveIndex, passages: list[Passage]) -> list[list[float]]:
-    texts = [passage.text for passage in passages]
+
+def embed_passages(
+    index: ActiveIndex, passages: list[Passage], title: str
+) -> list[list[float]]:
+    """Embed each passage behind the name of what it came from."""
+    texts = []
+    for passage in passages:
+        context = "\n".join(filter(None, (title, passage.headings)))
+        texts.append(f"{context[:CONTEXT_CHARS]}\n{passage.text}".lstrip())
     return encoder.embed(index.spec, texts, encoder.Purpose.DOCUMENT) if texts else []
 
 
@@ -31,6 +40,8 @@ def replace_chunks(
             document_id=document.id,
             position=position,
             content=passage.text,
+            title=document.title,
+            headings=passage.headings,
             embedding=serialize_float32(vector),
             start_line=passage.start_line,
             end_line=passage.end_line,

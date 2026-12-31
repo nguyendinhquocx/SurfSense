@@ -1,3 +1,5 @@
+import { foldSearch } from "@/lib/fold-search"
+
 import type { WorkspaceDocument } from "../api"
 import type { SourceFolder } from "./folders-api"
 import { TOP, chainOf, type FolderKey, type SourceIndex } from "./source-index"
@@ -36,8 +38,8 @@ export function visibleRows(
   expanded: ReadonlySet<number>,
   filter: string
 ): TreeRow[] {
-  const query = foldName(filter.trim())
-  const matches = (name: string) => foldName(name).includes(query)
+  const query = foldSearch(filter.trim())
+  const matches = (name: string) => foldSearch(name).includes(query)
   // Folders that hold a match somewhere below them.
   const holding = new Set<number>()
   if (query) {

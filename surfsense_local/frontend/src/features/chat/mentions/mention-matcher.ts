@@ -1,5 +1,7 @@
 import type { TriggerMatch, TriggerMatcher } from "@assistant-ui/react"
 
+import { foldSearch } from "@/lib/fold-search"
+
 export const MENTION_TRIGGER = "@"
 
 function isSpace(char: string) {
@@ -38,7 +40,7 @@ export const mentionAt: TriggerMatcher = (
 /** As `mentionAt`, and past a space while the words still match a name: "@plan q"
  *  searches on, and a stray `@` in a sentence does not hold the list open. */
 export function mentionAmongNames(names: readonly string[]): TriggerMatcher {
-  const lowered = names.map((name) => name.toLowerCase())
+  const folded = names.map(foldSearch)
   return (text, trigger, caret) => {
     const word = mentionAt(text, trigger, caret)
     if (word) return word
@@ -51,7 +53,7 @@ export function mentionAmongNames(names: readonly string[]): TriggerMatcher {
       const before = start > 0 ? text.charAt(start - 1) : " "
       if (!isSpace(before) && before !== CHIP_END) continue
       const query = text.slice(start + trigger.length, caret)
-      if (!lowered.some((name) => name.includes(query.toLowerCase()))) {
+      if (!folded.some((name) => name.includes(foldSearch(query)))) {
         return null
       }
       return { query, offset: start, endOffset: caret }

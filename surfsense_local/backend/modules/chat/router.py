@@ -27,10 +27,12 @@ from modules.agent.engines.handover.take_over import take_over
 from modules.agent.engines.thread_engine import every_engine, selected_engine
 from modules.agent.thread_folder.layout import remove_thread_folder
 from modules.chat.budget import (
+    CHAT_PASSAGES,
     IMAGE_TOKENS,
     answer_max_tokens,
     history_budget,
     image_room,
+    passages_that_fit,
 )
 from modules.chat.dependencies import ThreadDep
 from modules.chat.errors import classify_chat_error, empty_reply_error
@@ -287,6 +289,9 @@ async def send_message(
     should_generate_title = (
         not history and (thread.title or "").casefold() == "new chat"
     )
+    n_ctx = await _context_tokens_or_none(generator, selected.name)
+    # Retrieved before the window was known; the best ones it has room for stay.
+    hits = hits[: passages_that_fit(n_ctx)]
     grounding = build_context(hits, resolved.tier, indexing)
     instructions = await transact(session, read_instructions)
     system_prompt = append_instructions(grounding.instruction, instructions.basic)
@@ -298,7 +303,6 @@ async def send_message(
         resolved.tier,
         len(citations),
     )
-    n_ctx = await _context_tokens_or_none(generator, selected.name)
     prompt_chars = (
         len(system_prompt) + len(grounding.excerpts or "") + len(payload.text)
     )
@@ -730,6 +734,7 @@ def _ground(
         payload.text,
         document_ids=payload.document_ids,
         scope=scope,
+        top_k=CHAT_PASSAGES,
     )
     # An explicit id list never counts any: it is refused above while one is not ready.
     indexing = scope.counts.indexing if scope is not None else 0

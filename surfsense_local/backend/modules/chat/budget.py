@@ -26,10 +26,16 @@ ANSWER_RESERVE_TOKENS = 1024
 # call away and this is the estimate until that lands.
 SYSTEM_PROMPT_TOKENS = 400
 
-# The retrieval cap already limits chunks to 480 tokens each at up to 5 hits
-# (shared/search.py, worker/ingestion/chunking.py); priced here rather than
-# measured so the budget holds even before retrieval runs.
-EXCERPTS_TOKENS = 2400
+# What a turn retrieves. Five missed the right section among products worded
+# alike; a share link reads this many too.
+CHAT_PASSAGES = 15
+
+# What one passage costs at most (worker/ingestion/chunking.py), priced here
+# rather than measured so the budget holds even before retrieval runs.
+PASSAGE_TOKENS = 420
+
+# A narrow window still reads this many, whatever it costs its history.
+MIN_PASSAGES = 3
 
 # The characters-to-tokens estimate history.py prices turns with when the
 # model's own tokenizer is not asked. Dense scripts run richer than this, so
@@ -66,6 +72,14 @@ HISTORY_HEADROOM = 0.25
 DEFAULT_HISTORY_TOKENS = 3000
 
 
+def passages_that_fit(n_ctx: int | None) -> int:
+    """How many retrieved passages the window takes: half of what is free."""
+    if n_ctx is None:
+        return CHAT_PASSAGES
+    free = n_ctx - SYSTEM_PROMPT_TOKENS - QUESTION_TOKENS - ANSWER_RESERVE_TOKENS
+    return max(MIN_PASSAGES, min(CHAT_PASSAGES, free // 2 // PASSAGE_TOKENS))
+
+
 def history_budget(n_ctx: int | None) -> int:
     """Room left for prior turns, after the fixed parts and the answer reserve.
 
@@ -75,9 +89,8 @@ def history_budget(n_ctx: int | None) -> int:
     """
     if n_ctx is None:
         return DEFAULT_HISTORY_TOKENS
-    spent = (
-        SYSTEM_PROMPT_TOKENS + EXCERPTS_TOKENS + QUESTION_TOKENS + ANSWER_RESERVE_TOKENS
-    )
+    excerpts = passages_that_fit(n_ctx) * PASSAGE_TOKENS
+    spent = SYSTEM_PROMPT_TOKENS + excerpts + QUESTION_TOKENS + ANSWER_RESERVE_TOKENS
     return max(0, n_ctx - spent)
 
 

@@ -122,6 +122,14 @@ describe("searching what `@` can name", () => {
     expect(found.map((item) => item.label)).toEqual(["Plan B", "Old plan"])
   })
 
+  it("finds Vietnamese names without accents", () => {
+    const found = searchMentions(
+      items([source(2, "Quyền lợi"), source(3, "Điều khoản đính kèm".normalize("NFD"))]),
+      "DIEU KHOAN DINH KEM"
+    )
+    expect(found.map((item) => item.id)).toEqual(["document:3"])
+  })
+
   it("keeps sources before artifacts", () => {
     const found = searchMentions(
       items([source(2, "Old plan")], undefined, [artifact(1, "Plan deck")]),

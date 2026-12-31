@@ -41,6 +41,14 @@ describe("the mention at the caret, among real names", () => {
     })
   })
 
+  it("keeps Vietnamese unaccented multi-word searches open", () => {
+    const text = "@dieu khoan dinh kem"
+    const matcher = mentionAmongNames(["Điều khoản đính kèm"])
+    expect(matcher(text, MENTION_TRIGGER, text.length)?.query).toBe(
+      "dieu khoan dinh kem"
+    )
+  })
+
   it("lets go once the words match none", () => {
     expect(at("see @plan quickly")).toBeNull()
   })

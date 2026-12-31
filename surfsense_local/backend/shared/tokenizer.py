@@ -14,7 +14,14 @@ import sqlite3
 # at every mark, so Devanagari `स्कैनर` indexes as `स` + `नर`: letters, not
 # words, and nearly every Hindi document holds nearly every letter. Latin,
 # digits and identifiers tokenise the same either way.
-TOKENIZER = "unicode61 categories 'L* N* Co M*'"
+# `remove_diacritics 2` folds Latin marks, so Vietnamese typed without them still
+# matches. `đ` is a letter of its own that no level folds; `fold` does, and the
+# index's triggers do the same in SQL.
+TOKENIZER = "unicode61 remove_diacritics 2 categories 'L* N* Co M*'"
+
+
+def fold(text: str) -> str:
+    return text.replace("đ", "d").replace("Đ", "D")
 
 
 def terms(text: str) -> list[str]:
@@ -29,5 +36,5 @@ def terms(text: str) -> list[str]:
     db = sqlite3.connect(":memory:")
     db.execute(f'CREATE VIRTUAL TABLE q USING fts5(body, tokenize="{TOKENIZER}")')
     db.execute("CREATE VIRTUAL TABLE v USING fts5vocab(q, row)")
-    db.execute("INSERT INTO q(body) VALUES (?)", (text,))
+    db.execute("INSERT INTO q(body) VALUES (?)", (fold(text),))
     return [term for (term,) in db.execute("SELECT term FROM v")]

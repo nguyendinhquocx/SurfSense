@@ -13,6 +13,7 @@ from modules.chat.budget import (
     answer_max_tokens,
     history_budget,
     image_room,
+    passages_that_fit,
 )
 from modules.chat.schemas import MessageCreate
 
@@ -86,3 +87,10 @@ def test_the_turns_own_text_takes_room_from_its_images() -> None:
 def test_a_window_smaller_than_the_reserve_has_no_room() -> None:
     """Floors at zero rather than going negative."""
     assert image_room(512, 0) == 0
+
+
+def test_a_narrow_window_reads_fewer_passages() -> None:
+    """Excerpts must not alone overflow a small local model."""
+    assert passages_that_fit(4096) == 3
+    assert passages_that_fit(8192) == 6
+    assert passages_that_fit(16384) == passages_that_fit(None) == 15

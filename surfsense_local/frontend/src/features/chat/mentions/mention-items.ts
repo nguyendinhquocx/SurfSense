@@ -1,6 +1,7 @@
 import type { TriggerItem } from "@assistant-ui/react"
 
 import { intl } from "@/i18n/intl"
+import { foldSearch } from "@/lib/fold-search"
 import type { WorkspaceDocument } from "@/features/sources/api"
 import {
   documentsUnder,
@@ -89,13 +90,11 @@ export function searchMentions(
   items: readonly TriggerItem[],
   query: string
 ): TriggerItem[] {
-  const words = query.trim().toLowerCase()
-  const matches = items.filter((item) =>
-    item.label.toLowerCase().includes(words)
-  )
+  const words = foldSearch(query.trim())
+  const matches = items.filter((item) => foldSearch(item.label).includes(words))
   const ranked = [
-    ...matches.filter((item) => item.label.toLowerCase().startsWith(words)),
-    ...matches.filter((item) => !item.label.toLowerCase().startsWith(words)),
+    ...matches.filter((item) => foldSearch(item.label).startsWith(words)),
+    ...matches.filter((item) => !foldSearch(item.label).startsWith(words)),
   ]
   return MENTION_GROUPS.flatMap((group) => mentionsOfGroup(ranked, group))
 }

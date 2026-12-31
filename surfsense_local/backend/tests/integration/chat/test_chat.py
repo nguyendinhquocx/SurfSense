@@ -14,7 +14,8 @@ from sqlalchemy import Engine
 from api.main import create_app
 from modules.chat.budget import (
     ANSWER_RESERVE_TOKENS,
-    EXCERPTS_TOKENS,
+    MIN_PASSAGES,
+    PASSAGE_TOKENS,
     QUESTION_CHARS,
     QUESTION_TOKENS,
     SYSTEM_PROMPT_TOKENS,
@@ -328,7 +329,7 @@ async def test_a_trimmed_history_starts_where_it_did_on_the_next_turn(
     starts, and llama-server re-read all of it. Trimmed with room to spare, the
     next turn starts at the same question."""
     # 40 tokens of history at one token a word: three exchanges fit, a fourth does not.
-    fixed = SYSTEM_PROMPT_TOKENS + EXCERPTS_TOKENS + QUESTION_TOKENS
+    fixed = SYSTEM_PROMPT_TOKENS + MIN_PASSAGES * PASSAGE_TOKENS + QUESTION_TOKENS
     set_props_n_ctx(fixed + ANSWER_RESERVE_TOKENS + 40)
     set_tokens_per_word(1)
     workspace_id, _ids = _seed(engine)

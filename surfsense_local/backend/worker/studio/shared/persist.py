@@ -41,7 +41,7 @@ def persist(
     logger.info("studio: persist artifact %s indexing", artifact.id)
     # A comic's page is found through its comic, as a PDF's pages are.
     searchable = "" if is_comic_page(artifact.artifact_metadata) else built.markdown
-    index, passages, vectors = _embed(session, searchable)
+    index, passages, vectors = _embed(session, searchable, built.title)
     document.title = built.title
     document.content = built.markdown
     indexing.replace_chunks(session, document, index, passages, vectors)
@@ -50,7 +50,7 @@ def persist(
 
 
 def _embed(
-    session: Session, markdown: str
+    session: Session, markdown: str, title: str
 ) -> tuple[ActiveIndex, list[Passage], list[list[float]]]:
     """The body's passages and vectors, embedded with no transaction open.
 
@@ -59,7 +59,7 @@ def _embed(
     index = require_active_index(session)
     session.commit()  # the read took the write lock; drop it before embedding
     passages = chunking.chunk(markdown)
-    return index, passages, indexing.embed_passages(index, passages)
+    return index, passages, indexing.embed_passages(index, passages, title)
 
 
 def _write_files(session: Session, artifact: Artifact, built: Built) -> None:
