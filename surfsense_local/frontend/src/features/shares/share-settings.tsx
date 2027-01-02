@@ -176,24 +176,31 @@ export function ShareSettings({
             <article key={link.id} className="space-y-2 text-sm">
               <h3 className="font-medium break-words">{link.name}</h3>
               <p className="text-muted-foreground">
-                {intl.formatMessage(
-                  {
-                    id: "share_usage_status",
-                    defaultMessage:
-                      "{sources} sources · {used}/{limit} questions today",
-                  },
-                  {
-                    sources: link.source_count,
-                    used: link.used_today,
-                    limit: link.daily_limit,
-                  }
-                )}
-                {link.answer_mode === "agentic" &&
+                {link.kind === "read"
+                  ? intl.formatMessage({
+                      id: "share_kind_read_label",
+                      defaultMessage: "Read only",
+                    })
+                  : intl.formatMessage(
+                      {
+                        id: "share_usage_status",
+                        defaultMessage:
+                          "{sources} sources · {used}/{limit} questions today",
+                      },
+                      {
+                        sources: link.source_count,
+                        used: link.used_today,
+                        limit: link.daily_limit,
+                      }
+                    )}
+                {link.kind !== "read" &&
+                  link.answer_mode === "agentic" &&
                   ` · ${intl.formatMessage({
                     id: "share_mode_agentic_status",
                     defaultMessage: "Agentic",
                   })}`}
-                {link.answer_mode === "both" &&
+                {link.kind !== "read" &&
+                  link.answer_mode === "both" &&
                   ` · ${intl.formatMessage({
                     id: "share_mode_both_status",
                     defaultMessage: "Q&A and Agentic",
@@ -204,7 +211,7 @@ export function ShareSettings({
                     defaultMessage: "Sources hidden",
                   })}`}
               </p>
-              {!link.model_available && (
+              {link.kind !== "read" && !link.model_available && (
                 <p>
                   {intl.formatMessage({
                     id: "share_model_unavailable_status",
@@ -259,12 +266,14 @@ export function ShareSettings({
                     defaultMessage: "Edit",
                   })}
                 </Button>
-                <Button variant="ghost" onClick={() => setView(link)}>
-                  {intl.formatMessage({
-                    id: "share_view_turns_button",
-                    defaultMessage: "View conversations",
-                  })}
-                </Button>
+                {link.kind !== "read" && (
+                  <Button variant="ghost" onClick={() => setView(link)}>
+                    {intl.formatMessage({
+                      id: "share_view_turns_button",
+                      defaultMessage: "View conversations",
+                    })}
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   disabled={pending}

@@ -70,7 +70,12 @@ let mermaidPluginPromise: Promise<DiagramPlugin> | null = null
 function loadMermaidPlugin() {
   mermaidPluginPromise ??= import("@streamdown/mermaid").then((module) =>
     module.createMermaidPlugin({
-      config: { securityLevel: "strict", startOnLoad: false },
+      config: {
+        securityLevel: "strict",
+        startOnLoad: false,
+        // Grey, as the rest of the page: the default theme is purple.
+        theme: "neutral",
+      },
     })
   )
   // A failed chunk load must not poison later mounts.

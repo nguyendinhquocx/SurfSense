@@ -10,6 +10,46 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it("creates a read link without a model and omits ask fields", async () => {
+  const index = indexSources(
+    [
+      { id: 1, parent_id: null, name: "Library" },
+      { id: 2, parent_id: 1, name: "Handbook" },
+    ],
+    []
+  )
+  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+    init?.method === "POST"
+      ? Response.json(
+          { id: 1, link: "https://guest.test/s#read" },
+          { status: 201 }
+        )
+      : Response.json([])
+  )
+  vi.stubGlobal("fetch", fetchMock)
+  const user = userEvent.setup()
+  render(
+    <ShareDialog
+      open
+      index={index}
+      onClose={() => {}}
+      onOpenModels={() => {}}
+    />
+  )
+  await user.click(await screen.findByRole("radio", { name: "Read only" }))
+  await user.click(await screen.findByRole("checkbox", { name: "Handbook" }))
+  await user.click(screen.getByRole("button", { name: "Create link" }))
+  await screen.findByText("https://guest.test/s#read")
+  const sent = JSON.parse(
+    fetchMock.mock.calls.find(([, init]) => init?.method === "POST")![1]!
+      .body as string
+  )
+  expect(sent).toMatchObject({ kind: "read", allow_download: false })
+  expect(sent).not.toHaveProperty("connection_id")
+  expect(sent).not.toHaveProperty("model_name")
+  expect(sent).not.toHaveProperty("daily_limit")
+})
+
 it("starts empty and creates a dynamic folder scope with an excluded child", async () => {
   const index = indexSources(
     [

@@ -53,6 +53,7 @@ import {
   ComposerText,
 } from "@/features/chat/composer-surface"
 import { t } from "./messages"
+import { ReadPage } from "./read-page"
 
 type Api = ReturnType<typeof guestApi>
 function errorText(error: unknown) {
@@ -218,7 +219,10 @@ export function App() {
         setPhase("password")
         return
       }
-      const [a, b] = await Promise.all([api.sources(), api.turns()])
+      const [a, b] = await Promise.all([
+        api.sources(),
+        s.kind === "read" ? Promise.resolve([]) : api.turns(),
+      ])
       setSources(a)
       setTurns(b)
       setCurrentConversation(
@@ -454,6 +458,8 @@ export function App() {
         </form>
       </main>
     )
+  if (share?.kind === "read" && api)
+    return <ReadPage api={api} share={share} sources={sources} onError={fail} />
   const widest = Math.max(280, Math.min(800, window.innerWidth - 640))
   return (
     <div className="flex h-dvh min-w-0 flex-col bg-app-shell p-2">

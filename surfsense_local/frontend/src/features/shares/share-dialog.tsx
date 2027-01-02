@@ -33,6 +33,7 @@ import { suggestedName } from "./suggested-name"
 
 type Target = { kind: "folder" | "document"; id: number }
 type Draft = {
+  kind: "ask" | "read"
   name: string
   marks: ScopeMarks
   connection: string
@@ -85,6 +86,7 @@ function blank(target?: Target, index?: SourceIndex): Draft {
   if (target?.kind === "document")
     marks.documents = new Map([[target.id, true]])
   return {
+    kind: "ask",
     name: "",
     marks,
     connection: "",
@@ -109,6 +111,7 @@ function fromDetail(d: ShareDetail): Draft {
         .slice(0, 16)
     : ""
   return {
+    kind: d.kind ?? "ask",
     name: d.name,
     marks: marksFrom(d.scope),
     connection: String(d.connection_id ?? ""),
@@ -248,13 +251,14 @@ export function ShareDialog({
     hasScope &&
     name.length > 0 &&
     draft.name.length <= 80 &&
-    draft.connection !== "" &&
-    modelGroup !== undefined &&
-    draft.model.trim().length > 0 &&
-    Number.isInteger(Number(draft.limit)) &&
-    Number(draft.limit) >= 1 &&
-    Number(draft.limit) <= 10000 &&
-    draft.instructions.length <= 4000 &&
+    (draft.kind === "read" ||
+      (draft.connection !== "" &&
+        modelGroup !== undefined &&
+        draft.model.trim().length > 0 &&
+        Number.isInteger(Number(draft.limit)) &&
+        Number(draft.limit) >= 1 &&
+        Number(draft.limit) <= 10000 &&
+        draft.instructions.length <= 4000)) &&
     (draft.passwordMode !== "set" ||
       (draft.password.length >= 4 && draft.password.length <= 128))
   function close(force = false) {
@@ -278,20 +282,33 @@ export function ShareDialog({
           document_ids: scope.document_ids,
           excluded_document_ids: scope.excluded_document_ids,
         },
-        connection_id: Number(draft.connection),
-        model_name: draft.model.trim(),
+        ...(draft.kind === "ask"
+          ? {
+              connection_id: Number(draft.connection),
+              model_name: draft.model.trim(),
+            }
+          : {}),
         expires_at: draft.expiry ? new Date(draft.expiry).toISOString() : null,
         // A file carries its own name, so hidden sources are not handed out.
-        allow_download: draft.download && !draft.hide,
-        hide_sources: draft.hide,
-        answer_mode: draft.answers,
-        daily_limit: Number(draft.limit),
-        instructions: draft.instructions,
+        allow_download:
+          draft.download && (draft.kind === "read" || !draft.hide),
+        ...(draft.kind === "ask"
+          ? {
+              hide_sources: draft.hide,
+              answer_mode: draft.answers,
+              daily_limit: Number(draft.limit),
+              instructions: draft.instructions,
+            }
+          : {}),
       }
       const password = draft.passwordMode === "set" ? draft.password : null
       const result =
         shareId === undefined
-          ? await createShare({ ...payload, password })
+          ? await createShare({
+              ...payload,
+              ...(draft.kind === "read" ? { kind: "read" as const } : {}),
+              password,
+            })
           : await updateShare(
               shareId,
               draft.passwordMode === "keep" ? payload : { ...payload, password }
@@ -446,6 +463,47 @@ export function ShareDialog({
               )}
               {!detailLoading && !detailFailed && (
                 <>
+                  {shareId === undefined ? (
+                    <fieldset className="flex gap-4">
+                      <legend className="sr-only">
+                        {intl.formatMessage({
+                          id: "share_kind_label",
+                          defaultMessage: "Link type",
+                        })}
+                      </legend>
+                      {(["ask", "read"] as const).map((kind) => (
+                        <label key={kind} className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name="share-kind"
+                            checked={draft.kind === kind}
+                            onChange={() => set("kind", kind)}
+                          />
+                          {kind === "ask"
+                            ? intl.formatMessage({
+                                id: "share_kind_ask_label",
+                                defaultMessage: "Q&A",
+                              })
+                            : intl.formatMessage({
+                                id: "share_kind_read_label",
+                                defaultMessage: "Read only",
+                              })}
+                        </label>
+                      ))}
+                    </fieldset>
+                  ) : (
+                    <p>
+                      {draft.kind === "read"
+                        ? intl.formatMessage({
+                            id: "share_kind_read_label",
+                            defaultMessage: "Read only",
+                          })
+                        : intl.formatMessage({
+                            id: "share_kind_ask_label",
+                            defaultMessage: "Q&A",
+                          })}
+                    </p>
+                  )}
                   <ShareScopePicker
                     index={index}
                     marks={draft.marks}
@@ -462,7 +520,7 @@ export function ShareDialog({
                       onChange={(e) => set("name", e.target.value)}
                     />
                   </label>
-                  {models?.length === 0 && (
+                  {draft.kind === "ask" && models?.length === 0 && (
                     <p className="text-muted-foreground">
                       {intl.formatMessage({
                         id: "share_models_empty",
@@ -485,7 +543,7 @@ export function ShareDialog({
                       </Button>
                     </p>
                   )}
-                  {models && models.length > 0 && (
+                  {draft.kind === "ask" && models && models.length > 0 && (
                     <div className="space-y-1.5">
                       <span className="font-medium">{modelLabel}</span>
                       <Select
@@ -556,66 +614,72 @@ export function ShareDialog({
                   </Button>
                   {more && (
                     <div className="space-y-4">
-                      <label className="flex items-center justify-between gap-3">
-                        <span className="min-w-0">
-                          {hideLabel}
-                          <span className="block text-xs text-muted-foreground">
-                            {intl.formatMessage({
-                              id: "share_hide_sources_body",
-                              defaultMessage:
-                                "No source list, file names or downloads. Cited passages still open.",
-                            })}
-                          </span>
-                        </span>
-                        <Switch
-                          aria-label={hideLabel}
-                          checked={draft.hide}
-                          onCheckedChange={(checked) => set("hide", checked)}
-                        />
-                      </label>
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-3">
-                          <span>{answersLabel}</span>
-                          <div className="w-44">
-                            <Select
-                              aria-label={answersLabel}
-                              value={draft.answers}
-                              onChange={(e) =>
-                                set(
-                                  "answers",
-                                  e.target.value as ShareAnswerMode
-                                )
+                      {draft.kind === "ask" && (
+                        <>
+                          <label className="flex items-center justify-between gap-3">
+                            <span className="min-w-0">
+                              {hideLabel}
+                              <span className="block text-xs text-muted-foreground">
+                                {intl.formatMessage({
+                                  id: "share_hide_sources_body",
+                                  defaultMessage:
+                                    "No source list, file names or downloads. Cited passages still open.",
+                                })}
+                              </span>
+                            </span>
+                            <Switch
+                              aria-label={hideLabel}
+                              checked={draft.hide}
+                              onCheckedChange={(checked) =>
+                                set("hide", checked)
                               }
-                            >
-                              <option value="basic">
-                                {intl.formatMessage({
-                                  id: "share_answer_mode_basic_label",
-                                  defaultMessage: "Q&A",
-                                })}
-                              </option>
-                              <option value="agentic">
-                                {intl.formatMessage({
-                                  id: "share_answer_mode_agentic_label",
-                                  defaultMessage: "Agentic",
-                                })}
-                              </option>
-                              <option value="both">
-                                {intl.formatMessage({
-                                  id: "share_answer_mode_both_label",
-                                  defaultMessage: "Both",
-                                })}
-                              </option>
-                            </Select>
+                            />
+                          </label>
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-3">
+                              <span>{answersLabel}</span>
+                              <div className="w-44">
+                                <Select
+                                  aria-label={answersLabel}
+                                  value={draft.answers}
+                                  onChange={(e) =>
+                                    set(
+                                      "answers",
+                                      e.target.value as ShareAnswerMode
+                                    )
+                                  }
+                                >
+                                  <option value="basic">
+                                    {intl.formatMessage({
+                                      id: "share_answer_mode_basic_label",
+                                      defaultMessage: "Q&A",
+                                    })}
+                                  </option>
+                                  <option value="agentic">
+                                    {intl.formatMessage({
+                                      id: "share_answer_mode_agentic_label",
+                                      defaultMessage: "Agentic",
+                                    })}
+                                  </option>
+                                  <option value="both">
+                                    {intl.formatMessage({
+                                      id: "share_answer_mode_both_label",
+                                      defaultMessage: "Both",
+                                    })}
+                                  </option>
+                                </Select>
+                              </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {intl.formatMessage({
+                                id: "share_answer_mode_body",
+                                defaultMessage:
+                                  "Agentic searches several times within these sources. It runs no code and creates no files.",
+                              })}
+                            </p>
                           </div>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {intl.formatMessage({
-                            id: "share_answer_mode_body",
-                            defaultMessage:
-                              "Agentic searches several times within these sources. It runs no code and creates no files.",
-                          })}
-                        </p>
-                      </div>
+                        </>
+                      )}
                       <label className="flex items-center justify-between gap-3">
                         <span>{passwordLabel}</span>
                         <Switch
@@ -656,47 +720,65 @@ export function ShareDialog({
                         <span>{downloadLabel}</span>
                         <Switch
                           aria-label={downloadLabel}
-                          checked={draft.download && !draft.hide}
-                          disabled={draft.hide}
+                          checked={
+                            draft.download &&
+                            (draft.kind === "read" || !draft.hide)
+                          }
+                          disabled={draft.kind === "ask" && draft.hide}
                           onCheckedChange={(checked) =>
                             set("download", checked)
                           }
                         />
                       </label>
+                      {draft.kind === "read" && (
+                        <p className="text-xs text-muted-foreground">
+                          {intl.formatMessage({
+                            id: "share_read_copy_body",
+                            defaultMessage:
+                              "Turning off downloads hides the button; readers can still copy text.",
+                          })}
+                        </p>
+                      )}
                       <ExpiryField
                         value={draft.expiry}
                         onChange={(value) => set("expiry", value)}
                       />
-                      <label className="flex items-center justify-between gap-3">
-                        <span>
-                          {intl.formatMessage({
-                            id: "share_daily_limit_label",
-                            defaultMessage: "Questions per day",
-                          })}
-                        </span>
-                        <Input
-                          type="number"
-                          min="1"
-                          max="10000"
-                          className="w-24 text-right"
-                          value={draft.limit}
-                          onChange={(e) => set("limit", e.target.value)}
-                        />
-                      </label>
-                      <label className="block space-y-1.5">
-                        <span>
-                          {intl.formatMessage({
-                            id: "share_instructions_label",
-                            defaultMessage: "Answering instructions",
-                          })}
-                        </span>
-                        <Textarea
-                          className="max-h-32 resize-none"
-                          maxLength={4000}
-                          value={draft.instructions}
-                          onChange={(e) => set("instructions", e.target.value)}
-                        />
-                      </label>
+                      {draft.kind === "ask" && (
+                        <>
+                          <label className="flex items-center justify-between gap-3">
+                            <span>
+                              {intl.formatMessage({
+                                id: "share_daily_limit_label",
+                                defaultMessage: "Questions per day",
+                              })}
+                            </span>
+                            <Input
+                              type="number"
+                              min="1"
+                              max="10000"
+                              className="w-24 text-right"
+                              value={draft.limit}
+                              onChange={(e) => set("limit", e.target.value)}
+                            />
+                          </label>
+                          <label className="block space-y-1.5">
+                            <span>
+                              {intl.formatMessage({
+                                id: "share_instructions_label",
+                                defaultMessage: "Answering instructions",
+                              })}
+                            </span>
+                            <Textarea
+                              className="max-h-32 resize-none"
+                              maxLength={4000}
+                              value={draft.instructions}
+                              onChange={(e) =>
+                                set("instructions", e.target.value)
+                              }
+                            />
+                          </label>
+                        </>
+                      )}
                     </div>
                   )}
                 </>
@@ -721,7 +803,7 @@ export function ShareDialog({
                   saving ||
                   detailLoading ||
                   detailFailed ||
-                  loadingModels
+                  (draft.kind === "ask" && loadingModels)
                 }
                 aria-busy={saving}
               >

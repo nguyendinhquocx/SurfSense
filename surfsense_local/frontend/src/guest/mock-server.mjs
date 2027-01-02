@@ -67,6 +67,8 @@ http
       if (route === "/share")
         return send(res, 200, {
           name: "Tài liệu chia sẻ",
+          kind: state === "read" ? "read" : "ask",
+          modes: state === "read" ? [] : ["basic"],
           password_required: state === "password",
           unlocked: false,
           allow_download: state !== "no-download",
@@ -74,6 +76,9 @@ http
       if (route === "/unlock") return send(res, 401, { code: "wrong_password" })
       if (route === "/sources")
         return send(res, 200, [
+          ...(state === "read"
+            ? [{ id: 3, title: "Hướng dẫn.md", mime_type: "text/markdown" }]
+            : []),
           source,
           {
             id: 2,
@@ -142,6 +147,16 @@ http
           total_chunks: 1,
           chunk_start_index: 0,
         })
+      if (state === "read" && route === "/documents/3/view") {
+        res.writeHead(200, { "content-type": "text/markdown" })
+        return res.end(
+          '# Hướng dẫn\n\nTài liệu đọc thử với [liên kết](https://example.com).\n\n## Bảng dữ liệu\n\n| Nội dung rất dài | Một cột dài nữa | Thêm cột | Cột cuối cùng |\n| --- | --- | --- | --- |\n| Đầu tiên | Thông tin | Giá trị | Kết thúc |\n\n## Mã nguồn\n\n```js\nconsole.log("hello")\n```\n\n## Sơ đồ\n\n```mermaid\nflowchart LR\n A[Bắt đầu] --> B[Hoàn tất]\n```\n'
+        )
+      }
+      if (state === "read" && route === "/documents/1/view") {
+        res.writeHead(200, { "content-type": "application/pdf" })
+        return res.end(pdf())
+      }
       if (route === "/documents/1/original" && state !== "no-download") {
         res.writeHead(200, { "content-type": "application/pdf" })
         return res.end(pdf())

@@ -19,6 +19,7 @@ export type Turn = {
   conversation: string
 }
 export type Share = {
+  kind?: "ask" | "read" | ""
   name: string
   password_required: boolean
   unlocked: boolean
@@ -83,6 +84,8 @@ export function guestApi(token: string) {
       (
         await request(`/turns/${turn}/citations/${chunk}`, { signal })
       ).json() as Promise<Passage>,
+    view: (id: number, signal: AbortSignal) =>
+      request(`/documents/${id}/view`, { signal }),
     file: (id: number, signal: AbortSignal) =>
       request(`/documents/${id}/original`, { signal }),
     ask: (

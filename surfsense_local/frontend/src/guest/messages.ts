@@ -22,6 +22,11 @@ const messages = defineMessages({
     defaultMessage: "Too many attempts. Try again later.",
   },
   sources: { id: "guest_sources_title", defaultMessage: "Sources" },
+  back: { id: "guest_read_back_button", defaultMessage: "Back to sources" },
+  notPreviewable: {
+    id: "guest_read_not_previewable_body",
+    defaultMessage: "Not available to view",
+  },
   newConversation: {
     id: "guest_new_conversation_button",
     defaultMessage: "New conversation",

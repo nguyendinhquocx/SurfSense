@@ -46,6 +46,35 @@ afterEach(() => {
 })
 
 describe("guest link", () => {
+  it("renders read links without fetching conversations and opens markdown through view", async () => {
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      const path = String(input)
+      if (path.endsWith("/share"))
+        return json({ ...share, kind: "read", modes: [] })
+      if (path.endsWith("/sources"))
+        return json([
+          { id: 3, title: "Read.md", mime_type: "text/markdown" },
+          { id: 4, title: "Other.docx", mime_type: null },
+        ])
+      if (path.endsWith("/documents/3/view"))
+        return new Response("# Readable document")
+      return json({}, 404)
+    })
+    vi.stubGlobal("fetch", fetcher)
+    render(<App />)
+    fireEvent.click(await screen.findByRole("button", { name: "Read.md" }))
+    expect(await screen.findByText("Readable document")).toBeTruthy()
+    expect(screen.queryByRole("textbox")).toBeNull()
+    expect(
+      fetcher.mock.calls.some(([path]) => String(path).endsWith("/turns"))
+    ).toBe(false)
+    expect(
+      screen.getByText(/not available to view|không xem trực tiếp/i)
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole("button", { name: /download|tải xuống/i })
+    ).toBeNull()
+  }, 30_000)
   it("removes fragment and retains token in session only", () => {
     expect(readToken()).toBe("secret")
     expect(location.hash).toBe("")

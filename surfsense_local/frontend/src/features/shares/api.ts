@@ -8,6 +8,7 @@ export type ShareScope = {
 }
 export type ShareRead = {
   id: number
+  kind?: "ask" | "read"
   workspace_id: number
   name: string
   link: string | null
@@ -32,15 +33,16 @@ export type ShareDetail = ShareRead & {
 export type ShareInput = {
   name: string
   scope: ShareScope
-  connection_id: number
-  model_name: string
+  kind?: "ask" | "read"
+  connection_id?: number
+  model_name?: string
   password: string | null
   expires_at: string | null
   allow_download: boolean
-  hide_sources: boolean
-  answer_mode: ShareAnswerMode
-  daily_limit: number
-  instructions: string
+  hide_sources?: boolean
+  answer_mode?: ShareAnswerMode
+  daily_limit?: number
+  instructions?: string
 }
 export type ShareAnswerMode = "basic" | "agentic" | "both"
 export type ShareModel = {
