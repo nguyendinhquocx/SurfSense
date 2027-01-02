@@ -31,8 +31,13 @@ export function formatFileSize(bytes: number): string {
 export function stripMarkdownFrontmatter(markdown: string): string {
   const text = markdown.startsWith("\uFEFF") ? markdown.slice(1) : markdown
   const frontmatter =
-    /^---[ \t]*\r?\n(?:[\s\S]*?\r?\n)?(?:---|\.\.\.)[ \t]*\r?\n?/.exec(text)
-  return frontmatter ? text.slice(frontmatter[0].length) : text
+    /^---[ \t]*\r?\n([\s\S]*?\r?\n)??(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(text)
+  if (!frontmatter) return text
+  // Two rules around prose look the same: only keys, items and comments go.
+  const yaml = (frontmatter[1] ?? "")
+    .split(/\r?\n/)
+    .every((line) => /^(\s*$|\s+\S|#\s|-\s|[\w.-]+\s*:)/.test(line))
+  return yaml ? text.slice(frontmatter[0].length) : text
 }
 
 export function slugifyHeading(text: string): string {

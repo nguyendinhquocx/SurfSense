@@ -90,8 +90,9 @@ function Document({
       try {
         return await api.view(source.id, signal)
       } catch (error) {
-        if (!signal.aborted) onError(error)
-        throw error
+        if (signal.aborted) throw error
+        onError(error)
+        throw new Error(t("failure"), { cause: error })
       }
     },
     [api, source.id, onError]
@@ -132,11 +133,16 @@ export function ReadPage({
   const [selected, setSelected] = useState<Source | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
-    const pop = () => setSelected(null)
+    // Back clears it; Forward brings back the document the entry names.
+    const pop = (event: PopStateEvent) =>
+      setSelected(
+        sources.find((source) => source.id === event.state?.guestRead) ?? null
+      )
     window.addEventListener("popstate", pop)
     return () => window.removeEventListener("popstate", pop)
-  }, [])
+  }, [sources])
   async function download(source: Source) {
+    setError(false)
     try {
       const response = await api.file(source.id, new AbortController().signal)
       const url = URL.createObjectURL(await response.blob())
@@ -174,7 +180,7 @@ export function ReadPage({
                       className="w-full rounded-md px-2 py-2 text-left break-words hover:bg-muted focus-visible:bg-muted"
                       onClick={() => {
                         if (window.innerWidth <= 800 && !selected)
-                          history.pushState({ guestRead: true }, "")
+                          history.pushState({ guestRead: source.id }, "")
                         setSelected(source)
                       }}
                     >

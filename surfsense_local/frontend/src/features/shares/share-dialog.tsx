@@ -159,6 +159,8 @@ export function ShareDialog({
   const [detailLoading, setDetailLoading] = useState(shareId !== undefined)
   const [detailFailed, setDetailFailed] = useState(false)
   const [error, setError] = useState(false)
+  // Only a link that answers needs the model list.
+  const [modelsFailed, setModelsFailed] = useState(false)
   const [more, setMore] = useState(false)
   const [loadingModels, setLoadingModels] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -191,7 +193,7 @@ export function ShareDialog({
         }
       })
       .catch(() => {
-        if (active) setError(true)
+        if (active) setModelsFailed(true)
       })
       .finally(() => {
         if (active) setLoadingModels(false)
@@ -416,7 +418,7 @@ export function ShareDialog({
                 })}
               </p>
             )}
-            {error && (
+            {(error || (modelsFailed && draft.kind === "ask")) && (
               <p role="alert">
                 {intl.formatMessage({
                   id: "share_copy_error",

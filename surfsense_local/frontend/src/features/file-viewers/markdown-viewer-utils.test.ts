@@ -73,3 +73,8 @@ describe("hasMermaidFence", () => {
     expect(hasMermaidFence("the word mermaid in prose")).toBe(false)
   })
 })
+
+it("keeps prose set between two rules", () => {
+  const prose = "---\nIntro paragraph.\n---\nBody"
+  expect(stripMarkdownFrontmatter(prose)).toBe(prose)
+})
