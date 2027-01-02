@@ -64,15 +64,18 @@ def link_url(share: ShareLink) -> str | None:
 
 
 def share_read(session: Session, share: ShareLink) -> ShareRead:
-    try:
-        guest_model(session, share)
-        available = True
-    except MODEL_UNAVAILABLE:
-        available = False
+    available = True
+    # A read-only link needs no model, so none can be missing.
+    if share.kind == "ask":
+        try:
+            guest_model(session, share)
+        except MODEL_UNAVAILABLE:
+            available = False
     return ShareRead(
         workspace_id=share.workspace_id,
         id=share.id,
         name=share.name,
+        kind=share.kind,
         link=link_url(share),
         enabled=share.enabled,
         expires_at=iso(share.expires_at) if share.expires_at else None,

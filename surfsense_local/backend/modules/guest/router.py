@@ -104,6 +104,8 @@ VisitorDep = Annotated[str, Depends(_visitor)]
 
 class GuestShare(BaseModel):
     name: str
+    # "ask" or "read"; empty until the link is unlocked.
+    kind: str
     password_required: bool
     unlocked: bool
     allow_download: bool
@@ -122,6 +124,7 @@ def read_share(request: Request, share: LinkDep, visitor: VisitorDep) -> GuestSh
     return GuestShare(
         # A locked link gives nothing away, not even what it is called.
         name=share.name if unlocked else "",
+        kind=share.kind if unlocked else "",
         password_required=share.password_hash is not None,
         unlocked=unlocked,
         allow_download=unlocked and _downloadable(share),
@@ -252,7 +255,28 @@ def read_original(
         raise not_found()
     if document_id not in resolved_scope(session, share).ids:
         raise not_found()
+    return _file(session.get(Document, document_id))
+
+
+# What a reader can show. A stored html or svg is never handed out to be rendered.
+_READABLE = frozenset({"text/markdown", "application/pdf"})
+
+
+@router.get("/documents/{document_id}/view", response_class=FileResponse)
+def view_document(
+    document_id: int, share: OpenLinkDep, session: SessionDep
+) -> FileResponse:
+    """The whole file, for reading on the page. Only a read-only link gives it: a
+    link that answers shows the passages it cites and nothing more."""
+    if share.kind != "read" or document_id not in resolved_scope(session, share).ids:
+        raise not_found()
     document = session.get(Document, document_id)
+    if document is None or document.mime_type not in _READABLE:
+        raise not_found()
+    return _file(document)
+
+
+def _file(document: Document | None) -> FileResponse:
     path = original_path(document) if document else None
     if path is None:
         raise not_found()
@@ -301,6 +325,9 @@ async def ask(request: Request) -> StreamingResponse:
     sessions = request.app.state.session_factory
     share = await transact_fresh(sessions, _locked_link, token)
     auth.require_unlocked(request, share)
+    # Before any model or search work: this link does not answer at all.
+    if share.kind != "ask":
+        raise not_found()
     if not has_questions_left(share):
         raise GuestError(429, "quota_exhausted")
 

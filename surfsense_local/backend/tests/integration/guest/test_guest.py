@@ -46,6 +46,7 @@ async def test_a_visitor_asks_and_reads_only_the_links_sources(world: World) -> 
     info = await visitor.get("/api/guest/share", headers=token_of(share))
     assert info.json() == {
         "name": "Handbook",
+        "kind": "ask",
         "password_required": False,
         "unlocked": True,
         "allow_download": False,
@@ -252,6 +253,7 @@ async def test_a_password_link_opens_only_after_unlocking(world: World) -> None:
     locked = await visitor.get("/api/guest/share", headers=token_of(share))
     assert locked.json() == {
         "name": "",
+        "kind": "",
         "password_required": True,
         "unlocked": False,
         "allow_download": False,

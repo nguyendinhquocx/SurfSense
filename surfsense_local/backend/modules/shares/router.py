@@ -123,7 +123,8 @@ async def list_share_models(session: SessionDep) -> list[ShareModels]:
     summary="Create a share link",
 )
 def create_share(payload: ShareCreate, session: SessionDep) -> ShareDetail:
-    _require_guest_connection(session, payload.connection_id)
+    if payload.connection_id is not None:
+        _require_guest_connection(session, payload.connection_id)
     scope = payload.scope.to_scope()
     token = new_token()
     share = ShareLink(
@@ -131,8 +132,9 @@ def create_share(payload: ShareCreate, session: SessionDep) -> ShareDetail:
         name=payload.name,
         token_hash=token_hash(token),
         token_ciphertext=encrypt(token),
+        kind=payload.kind,
         connection_id=payload.connection_id,
-        model_name=payload.model_name,
+        model_name=payload.model_name or "",
         password_hash=password_hash(payload.password) if payload.password else None,
         expires_at=payload.expires_at,
         allow_download=payload.allow_download,
@@ -158,6 +160,15 @@ def update_share(
     payload: ShareUpdate, share: ShareDep, session: SessionDep, runs: RunsDep
 ) -> ShareDetail:
     sent = payload.model_fields_set
+    if share.kind == "read" and (
+        payload.connection_id is not None
+        or payload.model_name is not None
+        or payload.hide_sources
+    ):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "a read-only link has no model and hides no sources",
+        )
     if payload.connection_id is not None:
         _require_guest_connection(session, payload.connection_id)
         share.connection_id = payload.connection_id

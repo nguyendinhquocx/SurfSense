@@ -1,5 +1,6 @@
 import type { ComponentType } from "react"
 
+import { MarkdownFileViewer } from "./markdown-file-viewer"
 import { PdfViewer } from "./pdf-viewer"
 
 export type FileViewerProps = {
@@ -14,6 +15,7 @@ export type FileViewerProps = {
 
 const FILE_VIEWERS: Record<string, ComponentType<FileViewerProps>> = {
   "application/pdf": PdfViewer,
+  "text/markdown": MarkdownFileViewer,
 }
 
 export function getFileViewer(

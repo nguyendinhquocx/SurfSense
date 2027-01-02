@@ -127,7 +127,7 @@ def prepare(
     # Checked before anything is counted: a visitor cannot take a mode the
     # link does not offer.
     offered = modes_of(share)
-    mode = asked_mode or offered[0]
+    mode = asked_mode or next(iter(offered), None)
     if mode not in offered:
         raise GuestError(422, "mode_unavailable")
     try:
@@ -209,6 +209,8 @@ def prepare(
 
 def modes_of(share: ShareLink) -> tuple[str, ...]:
     """What a visitor may ask for; the first is what they get unasked."""
+    if share.kind != "ask":
+        return ()
     if share.answer_mode == "both":
         return ("basic", "agentic")
     return (share.answer_mode,)

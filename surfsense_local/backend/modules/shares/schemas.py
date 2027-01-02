@@ -1,7 +1,13 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from modules.source_scope.schemas import SourceScope
 
@@ -15,6 +21,7 @@ Password = Annotated[str, StringConstraints(min_length=4, max_length=128)]
 DailyLimit = Annotated[int, Field(ge=1, le=10_000)]
 Instructions = Annotated[str, StringConstraints(max_length=4_000)]
 AnswerMode = Literal["basic", "agentic", "both"]
+LinkKind = Literal["ask", "read"]
 
 
 class ScopeWrite(BaseModel):
@@ -36,8 +43,10 @@ class ShareCreate(BaseModel):
 
     name: Name
     scope: ScopeWrite
-    connection_id: int
-    model_name: ModelName
+    kind: LinkKind = "ask"
+    # Both required for a link that answers, refused on one that is only read.
+    connection_id: int | None = None
+    model_name: ModelName | None = None
     password: Password | None = None
     expires_at: datetime | None = None
     allow_download: bool = False
@@ -45,6 +54,15 @@ class ShareCreate(BaseModel):
     answer_mode: AnswerMode = "basic"
     daily_limit: DailyLimit = 50
     instructions: Instructions = ""
+
+    @model_validator(mode="after")
+    def _model_goes_with_kind(self) -> "ShareCreate":
+        named = self.connection_id is not None, self.model_name is not None
+        if self.kind == "ask" and not all(named):
+            raise ValueError("a link that answers needs a model")
+        if self.kind == "read" and (any(named) or self.hide_sources):
+            raise ValueError("a read-only link has no model and hides no sources")
+        return self
 
 
 class ShareUpdate(BaseModel):
@@ -70,6 +88,7 @@ class ShareRead(BaseModel):
     id: int
     workspace_id: int
     name: str
+    kind: LinkKind
     link: str | None
     enabled: bool
     expires_at: str | None

@@ -48,6 +48,8 @@ class ShareLink(Base):
     allow_download: Mapped[bool] = mapped_column(server_default="0")
     # Answer from the sources without showing which they are.
     hide_sources: Mapped[bool] = mapped_column(server_default="0")
+    # "ask" answers questions; "read" only shows the sources, and has no model.
+    kind: Mapped[str] = mapped_column(server_default="ask")
     # "basic", "agentic" (the model may search again first) or "both".
     answer_mode: Mapped[str] = mapped_column(server_default="basic")
     daily_limit: Mapped[int]
