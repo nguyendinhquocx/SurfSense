@@ -478,6 +478,7 @@ export function ShareDialog({
                           <input
                             type="radio"
                             name="share-kind"
+                            className="accent-foreground"
                             checked={draft.kind === kind}
                             onChange={() => set("kind", kind)}
                           />
