@@ -6,7 +6,7 @@ import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 
 import { GuessLimit } from "./guess-limit.ts"
-import { handOverToApp, setPassword } from "./password-store.ts"
+import { applySetupPassword, handOverToApp, readPassword, setPassword } from "./password-store.ts"
 import { startAccess } from "./server.ts"
 import { verifyAgentToken } from "./token-store.ts"
 
@@ -792,4 +792,20 @@ test("the guess table stays bounded, and newcomers past the bound share one limi
   // A minute on, the old entries are dropped and newcomers count alone again.
   assert.equal(limit.waitSeconds("another-newcomer", now + 61_000), 0)
   assert.equal(limit.size, 0)
+})
+
+test("a restart keeps sessions: the setup's unchanged password keeps its version", async (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "access-"))
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }))
+
+  await applySetupPassword(dataDir, "first password")
+  await applySetupPassword(dataDir, "first password")
+  assert.equal(readPassword(dataDir)?.version, 1)
+
+  await applySetupPassword(dataDir, "second password")
+  assert.equal(readPassword(dataDir)?.version, 2)
+
+  handOverToApp(dataDir)
+  await applySetupPassword(dataDir, "second password")
+  assert.deepEqual([readPassword(dataDir)?.version, readPassword(dataDir)?.source], [2, "setup"])
 })

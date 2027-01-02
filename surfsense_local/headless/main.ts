@@ -17,7 +17,7 @@ import { sidecarControl, stopAll } from "../sidecars/supervisor.ts"
 import type { CrashHandler } from "../sidecars/types.ts"
 import { startAccess } from "./access/server.ts"
 import { defaultGateway } from "./access/host-request.ts"
-import { handOverToApp, readPassword, setPassword } from "./access/password-store.ts"
+import { applySetupPassword, handOverToApp, readPassword } from "./access/password-store.ts"
 import { signInOff } from "./sign-in-mode.ts"
 import { CADDY_SIDECAR, caddySpec } from "./caddy.ts"
 import { tlsMode, type TlsMode } from "./tls-mode.ts"
@@ -94,7 +94,7 @@ try {
 announceApiUrl(context.dataDir, booted.apiUrl)
 if (caddyfile && chatgptCallbackPort) {
   // Set or replaced at every start, so it doubles as the reset for a forgotten one (ADR 0074).
-  if (password) await setPassword(context.dataDir, password, "setup")
+  if (password) await applySetupPassword(context.dataDir, password)
   else handOverToApp(context.dataDir)
   const gateway = defaultGateway()
   const access = await startAccess({

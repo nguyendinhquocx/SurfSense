@@ -67,6 +67,16 @@ export async function setPassword(
   return record
 }
 
+/**
+ * The setup's password, applied at every start. One that has not changed keeps
+ * its version: a restart must not end every session.
+ */
+export async function applySetupPassword(dataDir: string, password: string): Promise<void> {
+  const record = readPassword(dataDir)
+  if (!record || !(await checkPassword(record, password))) await setPassword(dataDir, password, "setup")
+  else if (record.source !== "setup") write(dataDir, { ...record, source: "setup" })
+}
+
 /** The setup stopped setting it: the password stays, now the app's to change. */
 export function handOverToApp(dataDir: string) {
   const record = readPassword(dataDir)
